@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KNTX — Biomechanics Athlete Studio</title>
+<style>
+  :root {
+    --bg-deep: #040711;
+    --glass-fill: rgba(17, 25, 44, 0.42);
+    --glass-fill-strong: rgba(22, 32, 56, 0.58);
+    --glass-fill-pill: rgba(255, 255, 255, 0.08);
+    --spec-top: rgba(255, 255, 255, 0.36);
+    --spec-left: rgba(255, 255, 255, 0.16);
+    --spec-right: rgba(255, 255, 255, 0.07);
+    --spec-bottom: rgba(255, 255, 255, 0.04);
+    --text-main: #f8fafc;
+    --text-sub: rgba(226, 232, 240, 0.72);
+    --text-muted: rgba(148, 163, 184, 0.68);
+    --cyan: #38bdf8;
+    --cyan-glow: rgba(56, 189, 248, 0.45);
+    --violet: #c084fc;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ==========================================================================
+     LIQUID AURORA AMBIENT CANVAS (Permite refracción viva a través del cristal)
+     ========================================================================== */
+  .ambient-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #0b1530 0%, #040711 72%);
+  }
+
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(88px);
+    opacity: 0.58;
+    mix-blend-mode: screen;
+    will-change: transform;
+    animation: floatOrb 18s ease-in-out infinite alternate;
+  }
+  .orb-1 {
+    width: 520px; height: 520px;
+    left: -80px; top: -110px;
+    background: radial-gradient(circle, rgba(14, 165, 233, 0.62), rgba(37, 99, 235, 0.05) 70%);
+  }
+  .orb-2 {
+    width: 560px; height: 560px;
+    right: -100px; top: 12%;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.50), rgba(59, 130, 246, 0.05) 70%);
+    animation-duration: 23s;
+    animation-delay: -5s;
+  }
+  .orb-3 {
+    width: 620px; height: 620px;
+    left: 28%; bottom: -210px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.44), rgba(6, 182, 212, 0.04) 70%);
+    animation-duration: 21s;
+    animation-delay: -11s;
+  }
+  .orb-impact {
+    width: 480px; height: 480px;
+    left: 34%; top: 28%;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.55), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+    pointer-events: none;
+  }
+
+  @keyframes floatOrb {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    50%  { transform: translate3d(36px, -28px, 0) scale(1.07); }
+    100% { transform: translate3d(-24px, 32px, 0) scale(0.95); }
+  }
+
+  /* Malla sutil óptica */
+  .ambient-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at center, black 35%, transparent 90%);
+    pointer-events: none;
+  }
+
+  /* ==========================================================================
+     LIQUID GLASS MATERIAL SYSTEM (Refracción + Borde Especular + Brillo Cursor)
+     ========================================================================== */
+  .liquid-glass {
+    position: relative;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.04) 42%,
+      rgba(15, 23, 42, 0.36) 100%
+    );
+    backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+    -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+    border-radius: 26px;
+    border-top: 1px solid var(--spec-top);
+    border-left: 1px solid var(--spec-left);
+    border-right: 1px solid var(--spec-right);
+    border-bottom: 1px solid var(--spec-bottom);
+    box-shadow:
+      0 22px 50px -12px rgba(0, 0, 0, 0.58),
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.30),
+      inset 0 -1px 1px 0 rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+  }
+
+  /* Reflejo especular dinámico guiado por puntero */
+  .liquid-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      380px circle at var(--mx, 20%) var(--my, 0%),
+      rgba(255, 255, 255, 0.13),
+      transparent 55%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .liquid-glass > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Cápsulas interactivas Liquid Pill */
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    backdrop-filter: blur(16px) saturate(180%);
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pill-btn:hover {
+    transform: translateY(-1px) scale(1.015);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.09));
+    border-color: rgba(255, 255, 255, 0.38);
+  }
+  .pill-btn:active {
+    transform: translateY(0.5px) scale(0.985);
+  }
+
+  .pill-primary {
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.42), rgba(37, 99, 235, 0.32));
+    border-color: rgba(125, 211, 252, 0.55);
+    box-shadow: 0 8px 22px rgba(14, 165, 233, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  .pill-emerald {
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.38), rgba(5, 150, 105, 0.28));
+    border-color: rgba(110, 231, 183, 0.5);
+  }
+  .pill-danger {
+    background: linear-gradient(180deg, rgba(251, 113, 133, 0.45), rgba(225, 29, 72, 0.34));
+    border-color: rgba(253, 164, 175, 0.55);
+    box-shadow: 0 8px 22px rgba(244, 63, 94, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .pill-active {
+    background: linear-gradient(180deg, rgba(192, 132, 252, 0.42), rgba(124, 58, 237, 0.32));
+    border-color: rgba(216, 180, 254, 0.6);
+  }
+
+  .glass-select {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.55);
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+  .glass-select option {
+    background: #0f172a;
+    color: #f8fafc;
+  }
+
+  /* ==========================================================================
+     LAYOUT PRINCIPAL DEL ESTUDIO BIOMECÁNICO
+     ========================================================================== */
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-rows: 60px minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    max-width: 100vw;
+    height: 100vh;
+    padding: 12px 14px 14px;
+    overflow: hidden;
+  }
+
+  /* Barra superior flotante tipo Dock visionOS */
+  .top-dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 16px;
+    border-radius: 999px;
+    min-width: 0;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-orb {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #c084fc 100%);
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 15px;
+    color: #040711;
+    letter-spacing: -0.5px;
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    background: linear-gradient(90deg, #ffffff, #bae6fd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.4px;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #64748b;
+  }
+  .dot.live {
+    background: var(--emerald);
+    box-shadow: 0 0 12px var(--emerald);
+    animation: pulseDot 1.6s infinite;
+  }
+  .dot.sim {
+    background: var(--violet);
+    box-shadow: 0 0 12px var(--violet);
+    animation: pulseDot 1.6s infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.65; }
+  }
+
+  .dock-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .segmented-axis {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    flex-shrink: 0;
+  }
+  .axis-chip {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+  }
+  .axis-chip.active {
+    background: rgba(56, 189, 248, 0.32);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  /* Grid principal de 3 columnas (100% fluido sin desborde horizontal) */
+  .workspace {
+    display: grid;
+    grid-template-columns: 288px minmax(330px, 1.05fr) minmax(340px, 1.2fr);
+    gap: 12px;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .col-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .liquid-glass {
+    min-width: 0;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-kicker {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .panel-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  /* ==========================================================================
+     COLUMNA IZQUIERDA: SENSORES CORPORALES & KPIs DEL ATLETA
+     ========================================================================== */
+  .nodes-panel {
+    padding: 15px 16px;
+  }
+  .node-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .node-item {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .node-item.online {
+    border-color: rgba(52, 211, 153, 0.28);
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.10), rgba(255, 255, 255, 0.03));
+  }
+  .node-item.offline {
+    border-color: rgba(251, 113, 133, 0.28);
+    background: linear-gradient(90deg, rgba(244, 63, 94, 0.10), rgba(255, 255, 255, 0.02));
+  }
+  .node-led {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--rose);
+    box-shadow: 0 0 8px rgba(251, 113, 133, 0.7);
+  }
+  .node-item.online .node-led {
+    background: var(--emerald);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.85);
+  }
+  .node-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .node-hw {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+  .node-metrics {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .node-hz {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+  .node-cal {
+    font-size: 10px;
+    color: var(--text-sub);
+  }
+
+  /* KPIs del deportista */
+  .kpi-panel {
+    padding: 15px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .kpi-card {
+    padding: 12px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .kpi-val {
+    font-size: 23px;
+    font-weight: 800;
+    margin-top: 4px;
+    letter-spacing: -0.5px;
+  }
+  .kpi-unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sub);
+    margin-left: 2px;
+  }
+  .kpi-foot {
+    font-size: 10.5px;
+    color: var(--text-sub);
+    margin-top: 4px;
+  }
+
+  .system-pill-bar {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: rgba(4, 7, 17, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ==========================================================================
+     COLUMNA CENTRAL: ESCENARIO AVATAR ANATÓMICO ARTICULADO EN TIEMPO REAL
+     ========================================================================== */
+  .avatar-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px;
+    min-height: 0;
+  }
+
+  .stage-overlay-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .stage-overlay-top button {
+    pointer-events: auto;
+  }
+
+  .joint-hero-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+    z-index: 3;
+  }
+  .joint-hero-pill {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 20px;
+    background: rgba(15, 23, 42, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .jh-name {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+  }
+  .jh-deg {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 6px -6px;
+  }
+  #legCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .stage-bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    z-index: 3;
+  }
+  .mini-toggles {
+    display: flex;
+    gap: 6px;
+  }
+  .chip-toggle {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-sub);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .chip-toggle.on {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #fff;
+  }
+
+  /* ==========================================================================
+     COLUMNA DERECHA: GRÁFICAS DE ALTA VELOCIDAD + BITÁCORA EN VIVO
+     ========================================================================== */
+  .chart-panel {
+    padding: 14px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .chart-canvas-box {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  .chart-canvas-box canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .legend-pills {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .leg-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+
+  .events-panel {
+    padding: 12px 16px;
+    height: 148px;
+    display: flex;
+    flex-direction: column;
+  }
+  .event-feed {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 11px;
+    padding-right: 4px;
+  }
+  .event-feed::-webkit-scrollbar { width: 5px; }
+  .event-feed::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 99px; }
+
+  .ev-row {
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ev-row.ok   { color: #6ee7b7; background: rgba(16, 185, 129, 0.09); }
+  .ev-row.fail { color: #fda4af; background: rgba(244, 63, 94, 0.14); font-weight: 700; }
+  .ev-ts { color: var(--text-muted); margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<!-- Filtros ópticos SVG para distorsión sutil Liquid Glass -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="liquid-glow">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+</svg>
+
+<!-- Fondo Aurora Reactivo -->
+<div class="ambient-stage">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-impact" id="impactOrb"></div>
+</div>
+<div class="ambient-grid"></div>
+
+<div class="app-shell">
+  <!-- ======================= DOCK SUPERIOR LIQUID GLASS ======================= -->
+  <header class="liquid-glass top-dock">
+    <div class="brand-group">
+      <div class="brand-orb">KX</div>
+      <div>
+        <div class="brand-title">KNTX ATHLETE STUDIO</div>
+        <div class="brand-sub">Captura Biomecánica Inercial · 100 Hz Sin Gimbal Lock</div>
+      </div>
+      <div class="status-badge" id="connBadge">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">DESCONECTADO</span>
+      </div>
+    </div>
+
+    <div class="dock-controls">
+      <select class="glass-select" id="portSelect" title="Puerto del Gateway ESP32-S3"></select>
+      <button class="pill-btn pill-emerald" id="btnConnect" onclick="toggleConnect()">CONECTAR</button>
+      <button class="pill-btn pill-primary" onclick="sendTare()" title="Alinear postura neutral a 0°">
+        ◎ TARAR 0°
+      </button>
+
+      <div class="segmented-axis" title="Eje de rotación articular">
+        <button class="axis-chip active" id="ax-z" onclick="setAxis('z')">EJE Z</button>
+        <button class="axis-chip" id="ax-y" onclick="setAxis('y')">EJE Y</button>
+        <button class="axis-chip" id="ax-x" onclick="setAxis('x')">EJE X</button>
+      </div>
+
+      <button class="pill-btn" id="btnSim" onclick="toggleSim()" title="Simulador de carrera para demostración">
+        ▶ DEMO CARRERA
+      </button>
+      <button class="pill-btn" id="btnRec" onclick="toggleRecord()">
+        ● GRABAR CSV
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================= WORKSPACE DE 3 COLUMNAS ======================= -->
+  <main class="workspace">
+
+    <!-- COLUMNA 1: RED CORPORAL DE SENSORES + MÉTRICAS DEL DEPORTISTA -->
+    <section class="col-stack">
+      <div class="liquid-glass nodes-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-kicker">Red Corporal ESP-NOW · SPI 3 MHz</div>
+            <div class="panel-title">Sensores del Deportista</div>
+          </div>
+          <span style="font-size:11px;color:var(--cyan);font-weight:700" id="activeCountLbl">0 / 4 ONLINE</span>
+        </div>
+
+        <div class="node-list">
+          <div class="node-item offline" id="node-card-0">
+            <span class="node-led"></span>
+            <div>
+              <div class="node-name">Lumbar · L4–L5</div>
+              <div class="node-hw">Gateway S3 · Bosch BMI160</div>
+            </div>
+            <div class="node-metrics">
+              <div class="node-hz" id="nhz-0">0 Hz</div>
+              <div class="node-cal" id="ncal-0">OFFLINE</div>
+            </div>
+          </div>
+
+          <div class="node-item offline" id="node-card-2">
+            <span class="node-led"></span>
+            <div>
+              <div class="node-name">Muslo · Fémur</div>
+              <div class="node-hw">Nodo 2 C3 · Bosch BMI160</div>
+            </div>
+            <div class="node-metrics">
+              <div class="node-hz" id="nhz-2">0 Hz</div>
+              <div class="node-cal" id="ncal-2">OFFLINE</div>
+            </div>
+          </div>
+
+          <div class="node-item offline" id="node-card-1">
+            <span class="node-led"></span>
+            <div>
+              <div class="node-name">Pierna · Tibia</div>
+              <div class="node-hw">Nodo 1 C3 · Bosch BNO085</div>
+            </div>
+            <div class="node-metrics">
+              <div class="node-hz" id="nhz-1">0 Hz</div>
+              <div class="node-cal" id="ncal-1">OFFLINE</div>
+            </div>
+          </div>
+
+          <div class="node-item offline" id="node-card-3">
+            <span class="node-led"></span>
+            <div>
+              <div class="node-name">Empeine · Pie</div>
+              <div class="node-hw">Nodo 3 C3 · Bosch BMI160</div>
+            </div>
+            <div class="node-metrics">
+              <div class="node-hz" id="nhz-3">0 Hz</div>
+              <div class="node-cal" id="ncal-3">OFFLINE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="liquid-glass kpi-panel">
+        <div>
+          <div class="panel-header">
+            <div>
+              <div class="panel-kicker">Rendimiento & Carga Articular</div>
+              <div class="panel-title">Biometría de Sesión</div>
+            </div>
+            <button class="chip-toggle" onclick="resetMetrics()" title="Reiniciar máximos y conteo">Reiniciar</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">ROM Rodilla</div>
+              <div class="kpi-val" style="color:var(--cyan)">
+                <span id="kpiRomSpan">0.0</span><span class="kpi-unit">°</span>
+              </div>
+              <div class="kpi-foot" id="kpiRomRange">Min 0° · Max 0°</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">Pico Tibial</div>
+              <div class="kpi-val" style="color:var(--emerald)" id="kpiPeakWrap">
+                <span id="kpiPeakG">1.00</span><span class="kpi-unit">g</span>
+              </div>
+              <div class="kpi-foot" id="kpiLoadTag">Carga controlada</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">Impactos &gt; 3g</div>
+              <div class="kpi-val" style="color:var(--amber)">
+                <span id="kpiSteps">0</span><span class="kpi-unit">pasos</span>
+              </div>
+              <div class="kpi-foot" id="kpiCadence">Cadencia: -- /min</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">Core Lumbar</div>
+              <div class="kpi-val" style="color:var(--violet)">
+                <span id="kpiPelvis">0.0</span><span class="kpi-unit">°</span>
+              </div>
+              <div class="kpi-foot">Inclinación L4–L5</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="system-pill-bar">
+          <span>FreeRTOS: <strong style="color:#fff" id="sysQueue">1000/1000</strong></span>
+          <span>Overflows: <strong style="color:var(--emerald)" id="sysOv">0</strong></span>
+          <span>BLE: <strong style="color:var(--cyan)" id="sysBle">ADV</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUMNA 2: AVATAR ANATÓMICO ARTICULADO EN TIEMPO REAL -->
+    <section class="liquid-glass avatar-stage">
+      <div class="stage-overlay-top">
+        <div>
+          <div class="panel-kicker">Gemelo Digital Cinemático · Vista Sagital</div>
+          <div class="panel-title"> Tren Inferior Articulado en Vivo</div>
+        </div>
+        <button class="pill-btn pill-primary" style="height:32px;padding:0 13px;font-size:11.5px" onclick="sendTare()">
+          Calibrar Postura 0°
+        </button>
+      </div>
+
+      <div class="joint-hero-row">
+        <div class="joint-hero-pill" style="border-color:rgba(56,189,248,0.38)">
+          <span class="jh-name" style="color:var(--cyan)">Rodilla</span>
+          <span class="jh-deg" id="heroKnee">0.0°</span>
+        </div>
+        <div class="joint-hero-pill" style="border-color:rgba(192,132,252,0.38)">
+          <span class="jh-name" style="color:var(--violet)">Tobillo</span>
+          <span class="jh-deg" id="heroAnkle">0.0°</span>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="legCanvas"></canvas>
+      </div>
+
+      <div class="stage-bottom-bar">
+        <div class="mini-toggles">
+          <button class="chip-toggle on" id="togBones" onclick="toggleOpt('bones')">Rayos-X Óseo</button>
+          <button class="chip-toggle on" id="togTrail" onclick="toggleOpt('trail')">Estela Swing</button>
+          <button class="chip-toggle" id="togFlip" onclick="toggleOpt('flip')" title="Invertir sentido visual de flexión">Invertir ±</button>
+        </div>
+        <span style="font-size:11px;color:var(--text-muted)" id="recStatusLbl">Listo para capturar</span>
+      </div>
+    </section>
+
+    <!-- COLUMNA 3: GRÁFICAS BIOMECÁNICAS 60 FPS + TELEMETRÍA -->
+    <section class="col-stack">
+      <div class="liquid-glass chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-kicker">Álgebra de Cuaterniones (Twist)</div>
+            <div class="panel-title">Ángulos Articulares Con Signo (±180°)</div>
+          </div>
+          <div class="legend-pills">
+            <span><i class="leg-dot" style="background:var(--cyan)"></i>Rodilla</span>
+            <span><i class="leg-dot" style="background:var(--violet)"></i>Tobillo</span>
+          </div>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="angleChart"></canvas>
+        </div>
+      </div>
+
+      <div class="liquid-glass chart-panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-kicker">Detección de Contacto Inicial (RF-05)</div>
+            <div class="panel-title">Aceleración Resultante en Tibia |a|</div>
+          </div>
+          <div class="legend-pills">
+            <span><i class="leg-dot" style="background:var(--emerald)"></i>Tibia (g)</span>
+            <span><i class="leg-dot" style="background:var(--amber)"></i>Umbral 3.0 g</span>
+          </div>
+        </div>
+        <div class="chart-canvas-box">
+          <canvas id="accelChart"></canvas>
+        </div>
+      </div>
+
+      <div class="liquid-glass events-panel">
+        <div class="panel-header" style="margin-bottom:6px">
+          <div class="panel-kicker">Eventos en Vivo · Gateway FreeRTOS &amp; Failsafe</div>
+          <span style="font-size:10.5px;color:var(--text-muted)" id="rxCounterLbl">RX: 0 pkts</span>
+        </div>
+        <div class="event-feed" id="eventFeed"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ============================================================================
+   EFECTO ESPECULAR DINÁMICO EN PANELES LIQUID GLASS
+   ============================================================================ */
+document.addEventListener("pointermove", (e) => {
+  document.querySelectorAll(".liquid-glass").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * 100;
+    const y = ((e.clientY - r.top) / r.height) * 100;
+    el.style.setProperty("--mx", `${x.toFixed(1)}%`);
+    el.style.setProperty("--my", `${y.toFixed(1)}%`);
+  });
+});
+
+/* ============================================================================
+   ESTADO REACTIVO E INTERPOLACIÓN SUAVE A 60 FPS
+   ============================================================================ */
+const opts = { bones: true, trail: true, flip: false };
+
+const target = {
+  pelvis: 0, hip: 0, knee: 0, ankle: 0, tibiaG: 1.0, strikeAgeMs: 9999,
+  nodesOnline: { 0: false, 1: false, 2: false, 3: false }
+};
+const smooth = { pelvis: 0, hip: 0, knee: 0, ankle: 0, tibiaG: 1.0 };
+
+const MAX_HIST = 260; // ~6.5 segundos a 40 Hz SSE
+const histKnee = [];
+const histAnkle = [];
+const histAccel = [];
+const ankleTrail = []; // Estela espacial de tobillo/pie
+
+let isConnected = false;
+let isSim = false;
+let isRecording = false;
+let lastEventsSig = "";
+
+function toggleOpt(key) {
+  opts[key] = !opts[key];
+  const map = { bones: "togBones", trail: "togTrail", flip: "togFlip" };
+  document.getElementById(map[key]).classList.toggle("on", opts[key]);
+  if (key === "trail" && !opts.trail) ankleTrail.length = 0;
+}
+
+/* ============================================================================
+   COMUNICACIÓN CON BACKEND PYTHON (API + SSE)
+   ============================================================================ */
+async function apiPost(url, data = {}) {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  } catch (e) {
+    console.error(e);
+    return { ok: false };
+  }
+}
+
+async function loadPorts() {
+  try {
+    const res = await fetch("/api/ports");
+    const data = await res.json();
+    const sel = document.getElementById("portSelect");
+    sel.innerHTML = "";
+    data.ports.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.device;
+      opt.textContent = p.device;
+      if (p.device === data.current) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  } catch (e) {}
+}
+
+async function toggleConnect() {
+  const port = document.getElementById("portSelect").value || "COM4";
+  await apiPost("/api/connect", { port, baud: 921600 });
+}
+
+async function sendTare() {
+  ankleTrail.length = 0;
+  await apiPost("/api/tare");
+}
+
+async function resetMetrics() {
+  await apiPost("/api/reset_metrics");
+}
+
+async function setAxis(ax) {
+  ["x", "y", "z"].forEach((k) => {
+    document.getElementById(`ax-${k}`).classList.toggle("active", k === ax);
+  });
+  await apiPost("/api/axis", { axis: ax });
+}
+
+async function toggleSim() {
+  await apiPost("/api/sim", { enabled: !isSim, speed: 1.0 });
+}
+
+async function toggleRecord() {
+  await apiPost("/api/record");
+}
+
+function connectSSE() {
+  const es = new EventSource("/api/stream");
+  es.onmessage = (ev) => {
+    const s = JSON.parse(ev.data);
+    updateFromSnapshot(s);
+  };
+  es.onerror = () => {
+    setTimeout(connectSSE, 1500);
+    es.close();
+  };
+}
+
+function updateFromSnapshot(s) {
+  isConnected = s.connected;
+  isSim = s.sim_mode;
+  isRecording = s.recording.active;
+
+  const sign = opts.flip ? -1 : 1;
+  target.pelvis = s.kinematics.pelvis_deg * sign;
+  target.hip = s.kinematics.hip_deg * sign;
+  target.knee = s.kinematics.knee_deg * sign;
+  target.ankle = s.kinematics.ankle_deg * sign;
+  target.tibiaG = s.kinematics.tibia_g;
+  target.strikeAgeMs = s.kinematics.strike_age_ms;
+
+  // Historial gráficas
+  if (isConnected || isSim) {
+    histKnee.push(target.knee);
+    histAnkle.push(target.ankle);
+    histAccel.push(target.tibiaG);
+    if (histKnee.length > MAX_HIST) histKnee.shift();
+    if (histAnkle.length > MAX_HIST) histAnkle.shift();
+    if (histAccel.length > MAX_HIST) histAccel.shift();
+  }
+
+  // Flash ambiental cuando ocurre impacto > 3.0 g
+  const impOrb = document.getElementById("impactOrb");
+  impOrb.style.opacity = target.strikeAgeMs < 220 ? "0.85" : "0";
+
+  // Estado superior
+  const dot = document.getElementById("connDot");
+  const txt = document.getElementById("connText");
+  const btnC = document.getElementById("btnConnect");
+  if (isConnected) {
+    dot.className = "dot live";
+    txt.textContent = `EN VIVO · ${s.port}`;
+    btnC.textContent = "DESCONECTAR";
+    btnC.className = "pill-btn pill-danger";
+  } else if (isSim) {
+    dot.className = "dot sim";
+    txt.textContent = "MODO DEMO CARRERA";
+    btnC.textContent = "CONECTAR";
+    btnC.className = "pill-btn pill-emerald";
+  } else {
+    dot.className = "dot";
+    txt.textContent = "DESCONECTADO";
+    btnC.textContent = "CONECTAR";
+    btnC.className = "pill-btn pill-emerald";
+  }
+
+  const btnSim = document.getElementById("btnSim");
+  btnSim.className = isSim ? "pill-btn pill-active" : "pill-btn";
+  btnSim.textContent = isSim ? "■ DETENER DEMO" : "▶ DEMO CARRERA";
+
+  const btnRec = document.getElementById("btnRec");
+  const recLbl = document.getElementById("recStatusLbl");
+  if (isRecording) {
+    btnRec.className = "pill-btn pill-danger";
+    btnRec.textContent = `■ DETENER (${s.recording.elapsed_s.toFixed(0)}s)`;
+    recLbl.textContent = `● Grabando ${s.recording.filename} (${s.recording.rows} filas)`;
+    recLbl.style.color = "#fda4af";
+  } else {
+    btnRec.className = "pill-btn";
+    btnRec.textContent = "● GRABAR CSV";
+    recLbl.textContent = s.recording.filename
+      ? `Último CSV: ${s.recording.filename}`
+      : "Listo para grabar sesión RF-08";
+    recLbl.style.color = "var(--text-muted)";
+  }
+
+  // Eje activo
+  ["x", "y", "z"].forEach((k) => {
+    document.getElementById(`ax-${k}`).classList.toggle("active", k === s.axis);
+  });
+
+  // Tarjetas de los 4 nodos
+  let onCount = 0;
+  [0, 1, 2, 3].forEach((nid) => {
+    const nd = s.nodes[String(nid)];
+    const card = document.getElementById(`node-card-${nid}`);
+    target.nodesOnline[nid] = nd.online;
+    if (nd.online) onCount++;
+    card.className = `node-item ${nd.online ? "online" : "offline"}`;
+    document.getElementById(`nhz-${nid}`).textContent = `${nd.hz} Hz`;
+    document.getElementById(`ncal-${nid}`).textContent = nd.online
+      ? `Calib ${nd.calib}/3 · ${nd.seg_deg.toFixed(0)}°`
+      : "FAILSAFE / OFF";
+  });
+  document.getElementById("activeCountLbl").textContent = `${onCount} / 4 ONLINE`;
+
+  // Lecturas principales
+  document.getElementById("heroKnee").textContent = `${target.knee >= 0 ? "+" : ""}${target.knee.toFixed(1)}°`;
+  document.getElementById("heroAnkle").textContent = `${target.ankle >= 0 ? "+" : ""}${target.ankle.toFixed(1)}°`;
+
+  // KPIs
+  document.getElementById("kpiRomSpan").textContent = s.kpis.rom_span.toFixed(1);
+  document.getElementById("kpiRomRange").textContent = `Min ${s.kpis.rom_min.toFixed(0)}° · Max ${s.kpis.rom_max.toFixed(0)}°`;
+  document.getElementById("kpiPeakG").textContent = s.kpis.peak_g.toFixed(2);
+  const loadTag = document.getElementById("kpiLoadTag");
+  if (s.kpis.peak_g >= 5.5) {
+    loadTag.textContent = "Impacto alto (>5.5 g)";
+    loadTag.style.color = "var(--rose)";
+  } else if (s.kpis.peak_g >= 3.0) {
+    loadTag.textContent = "Foot-strike activo (>3 g)";
+    loadTag.style.color = "var(--amber)";
+  } else {
+    loadTag.textContent = "Carga controlada";
+    loadTag.style.color = "var(--text-sub)";
+  }
+
+  document.getElementById("kpiSteps").textContent = s.kpis.steps;
+  document.getElementById("kpiCadence").textContent = s.kpis.cadence > 0
+    ? `Cadencia: ${s.kpis.cadence} pasos/min · >3g: ${s.kpis.impacts_3g || 0}`
+    : "Marcha (>1.3g) · Carrera (>3g)";
+  document.getElementById("kpiPelvis").textContent = `${target.pelvis.toFixed(1)}`;
+
+  // Salud sistema
+  document.getElementById("sysQueue").textContent = `${s.health.queue_free}/1000`;
+  document.getElementById("sysOv").textContent = s.health.overflows;
+  document.getElementById("sysBle").textContent = s.health.ble === "CONNECTED" ? "LINKED" : "ADV";
+  document.getElementById("rxCounterLbl").textContent = `Total RX: ${s.health.total_rx.toLocaleString()} pkts · Jitter máx: ${s.health.max_jitter_ms} ms`;
+
+  // Feed de eventos
+  const sig = (s.events && s.events.length) ? s.events.map((e) => e.ts + e.text).join("|") : lastEventsSig;
+  if (s.events && s.events.length && sig !== lastEventsSig) {
+    lastEventsSig = sig;
+    const feed = document.getElementById("eventFeed");
+    feed.innerHTML = s.events.map((e) =>
+      `<div class="ev-row ${e.level}"><span class="ev-ts">[${e.ts}]</span>${e.text}</div>`
+    ).join("");
+  }
+}
+
+/* ============================================================================
+   RENDERIZADOR BIOMECÁNICO 60 FPS — PIERNA ANATÓMICA LIQUID GLASS
+   ============================================================================ */
+function fitCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(10, Math.floor(rect.width * dpr));
+  const h = Math.max(10, Math.floor(rect.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: rect.width, h: rect.height };
+}
+
+/* Dibuja cápsula muscular anatómica orgánica entre articulación A y B */
+function drawMuscleSilhouette(ctx, ax, ay, bx, by, rProx, rMid, rDist, bulgeOffset) {
+  const dx = bx - ax, dy = by - ay;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  // Normal hacia la derecha (anterior en vista sagital mirando a la derecha)
+  const nx = -uy, ny = ux;
+
+  const mx = ax + dx * 0.44 + nx * bulgeOffset;
+  const my = ay + dy * 0.44 + ny * bulgeOffset;
+
+  ctx.save();
+  const grad = ctx.createLinearGradient(ax - nx * rProx, ay, bx + nx * rProx, by);
+  grad.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+  grad.addColorStop(0.5, "rgba(148, 163, 184, 0.10)");
+  grad.addColorStop(1, "rgba(192, 132, 252, 0.15)");
+
+  ctx.beginPath();
+  // Contorno anterior (cuádriceps / tibial anterior)
+  ctx.moveTo(ax + nx * rProx, ay + ny * rProx);
+  ctx.quadraticCurveTo(mx + nx * rMid, my + ny * rMid, bx + nx * rDist, by + ny * rDist);
+  // Contorno distal redondeado
+  ctx.arc(bx, by, rDist, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+  // Contorno posterior (isquiotibiales / gastrocnemio)
+  const backMidX = ax + dx * 0.38 - nx * (rMid * 0.92);
+  const backMidY = ay + dy * 0.38 - ny * (rMid * 0.92);
+  ctx.quadraticCurveTo(backMidX, backMidY, ax - nx * rProx, ay - ny * rProx);
+  ctx.arc(ax, ay, rProx, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
+  ctx.closePath();
+
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "rgba(226, 232, 240, 0.34)";
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* Dibuja hueso interno estilizado (epífisis + diáfisis) */
+function drawBoneSegment(ctx, ax, ay, bx, by, wEnd, wShaft) {
+  const dx = bx - ax, dy = by - ay;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(ax + nx * wEnd, ay + ny * wEnd);
+  ctx.bezierCurveTo(
+    ax + dx * 0.25 + nx * wShaft, ay + dy * 0.25 + ny * wShaft,
+    ax + dx * 0.75 + nx * wShaft, ay + dy * 0.75 + ny * wShaft,
+    bx + nx * wEnd, by + ny * wEnd
+  );
+  ctx.lineTo(bx - nx * wEnd, by - ny * wEnd);
+  ctx.bezierCurveTo(
+    ax + dx * 0.75 - nx * wShaft, ay + dy * 0.75 - ny * wShaft,
+    ax + dx * 0.25 - nx * wShaft, ay + dy * 0.25 - ny * wShaft,
+    ax - nx * wEnd, ay - ny * wEnd
+  );
+  ctx.closePath();
+
+  const bGrad = ctx.createLinearGradient(ax, ay, bx, by);
+  bGrad.addColorStop(0, "rgba(248, 250, 252, 0.75)");
+  bGrad.addColorStop(0.5, "rgba(186, 230, 253, 0.52)");
+  bGrad.addColorStop(1, "rgba(248, 250, 252, 0.78)");
+  ctx.fillStyle = bGrad;
+  ctx.shadowColor = "rgba(56, 189, 248, 0.35)";
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.restore();
+}
+
+/* Dibuja pod wearable IMU sobre el segmento */
+function drawImuPod(ctx, x, y, angleRad, label, online, accentColor) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angleRad);
+
+  // Correa elástica sutil
+  ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+  ctx.fillRect(-18, -4, 36, 8);
+
+  // Carcasa PETG KNTX
+  ctx.beginPath();
+  ctx.roundRect(-8, -11, 16, 22, 5);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = online ? accentColor : "rgba(251, 113, 133, 0.85)";
+  ctx.stroke();
+
+  // LED central del nodo
+  ctx.beginPath();
+  ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+  ctx.fillStyle = online ? "#34d399" : "#fb7185";
+  ctx.shadowColor = online ? "#34d399" : "#fb7185";
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.restore();
+
+  // Etiqueta flotante del nodo
+  ctx.save();
+  ctx.font = "600 10.5px -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillStyle = online ? "rgba(241, 245, 249, 0.88)" : "rgba(253, 164, 175, 0.88)";
+  ctx.fillText(label, x + 16, y + 4);
+  ctx.restore();
+}
+
+/* Dibuja arco goniómetro luminoso en la articulación */
+function drawJointArc(ctx, jx, jy, refAngle, segAngle, radius, color, degText, labelOffsetX, labelOffsetY) {
+  ctx.save();
+  // Línea punteada de extensión 0° de referencia
+  ctx.beginPath();
+  ctx.setLineDash([4, 4]);
+  ctx.moveTo(jx, jy);
+  ctx.lineTo(jx + Math.cos(refAngle) * (radius + 18), jy + Math.sin(refAngle) * (radius + 18));
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Sector angular relleno
+  let a1 = refAngle;
+  let a2 = segAngle;
+  let diff = a2 - a1;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+
+  ctx.beginPath();
+  ctx.moveTo(jx, jy);
+  ctx.arc(jx, jy, radius, a1, a1 + diff, diff < 0);
+  ctx.closePath();
+  ctx.fillStyle = color.replace("1)", "0.20)");
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(jx, jy, radius, a1, a1 + diff, diff < 0);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Pastilla de lectura junto a la articulación
+  const bx = jx + labelOffsetX;
+  const by = jy + labelOffsetY;
+  ctx.font = "700 11.5px -apple-system, 'Segoe UI', sans-serif";
+  const tw = ctx.measureText(degText).width + 14;
+  ctx.beginPath();
+  ctx.roundRect(bx, by - 11, tw, 22, 11);
+  ctx.fillStyle = "rgba(10, 16, 31, 0.78)";
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(degText, bx + 7, by + 4);
+  ctx.restore();
+}
+
+function renderLegAvatar() {
+  const canvas = document.getElementById("legCanvas");
+  const { ctx, w, h } = fitCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  // Dimensiones escaladas dinámicamente al alto del escenario
+  const scale = Math.min(w / 390, h / 485);
+  const hipX = w * 0.48;
+  const hipY = h * 0.25;
+  const L_pelvis = 60 * scale;
+  const L_femur  = 144 * scale;
+  const L_tibia  = 140 * scale;
+  const L_foot   = 66 * scale;
+  const L_heel   = 22 * scale;
+
+  // Ángulos biomecánicos en radianes (Vista sagital mirando hacia la DERECHA ->)
+  // 0° = Pierna vertical hacia abajo (ángulo pantalla = +PI/2)
+  // +hip = flexión de cadera hacia adelante (derecha -> disminuye ángulo pantalla)
+  // +knee = flexión de rodilla hacia atrás (izquierda -> aumenta ángulo pantalla)
+  // +ankle = dorsiflexión (punta del pie sube hacia la tibia)
+  const pelRad  = (smooth.pelvis * Math.PI) / 180;
+  const hipRad  = (smooth.hip * Math.PI) / 180;
+  const kneeRad = (smooth.knee * Math.PI) / 180;
+  const ankRad  = (smooth.ankle * Math.PI) / 180;
+
+  const thighScreenAng = Math.PI / 2 - hipRad;
+  const shankScreenAng = thighScreenAng + kneeRad;
+  // Pie neutro perpendicular hacia adelante (-PI/2 respecto a la tibia)
+  const footScreenAng  = shankScreenAng - Math.PI / 2 - ankRad;
+
+  // Coordenadas articulares clave
+  const lumX = hipX - Math.sin(pelRad) * L_pelvis;
+  const lumY = hipY - Math.cos(pelRad) * L_pelvis;
+
+  const kneeX = hipX + Math.cos(thighScreenAng) * L_femur;
+  const kneeY = hipY + Math.sin(thighScreenAng) * L_femur;
+
+  const ankleX = kneeX + Math.cos(shankScreenAng) * L_tibia;
+  const ankleY = kneeY + Math.sin(shankScreenAng) * L_tibia;
+
+  const heelX = ankleX - Math.cos(footScreenAng) * L_heel + Math.cos(shankScreenAng) * (12 * scale);
+  const heelY = ankleY - Math.sin(footScreenAng) * L_heel + Math.sin(shankScreenAng) * (12 * scale);
+  const toeX  = ankleX + Math.cos(footScreenAng) * L_foot + Math.cos(shankScreenAng) * (12 * scale);
+  const toeY  = ankleY + Math.sin(footScreenAng) * L_foot + Math.sin(shankScreenAng) * (12 * scale);
+
+  // Piso de referencia dinámico
+  const baseFloorY = hipY + L_femur + L_tibia + 18 * scale;
+  const lowestFootY = Math.max(heelY, toeY);
+  const floorY = Math.max(baseFloorY, lowestFootY + 4);
+
+  // Sombra proyectada sobre la pista
+  ctx.save();
+  const shadowCx = (heelX + toeX) * 0.5;
+  const heightAboveFloor = Math.max(0, floorY - lowestFootY);
+  const shadowAlpha = Math.max(0.08, 0.36 - heightAboveFloor * 0.002);
+  const shadowRx = Math.max(24, 58 * scale - heightAboveFloor * 0.15);
+  ctx.beginPath();
+  ctx.ellipse(shadowCx, floorY + 3, shadowRx, 7 * scale, 0, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(56, 189, 248, ${shadowAlpha.toFixed(2)})`;
+  ctx.fill();
+
+  // Línea luminosa de pista / caminadora
+  const flGrad = ctx.createLinearGradient(w * 0.1, floorY, w * 0.9, floorY);
+  flGrad.addColorStop(0, "rgba(56,189,248,0)");
+  flGrad.addColorStop(0.5, "rgba(148,163,184,0.35)");
+  flGrad.addColorStop(1, "rgba(56,189,248,0)");
+  ctx.beginPath();
+  ctx.moveTo(w * 0.08, floorY);
+  ctx.lineTo(w * 0.92, floorY);
+  ctx.strokeStyle = flGrad;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // Onda expansiva de Foot-Strike (> 3.0 g)
+  if (target.strikeAgeMs < 480) {
+    const prog = target.strikeAgeMs / 480;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(heelX, Math.min(floorY, heelY + 4), 16 + prog * 68, (5 + prog * 16) * scale, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(251, 191, 36, ${(1 - prog) * 0.9})`;
+    ctx.lineWidth = 2.5 * (1 - prog * 0.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Estela cinemática (Swing Ribbon)
+  if (opts.trail && (isConnected || isSim)) {
+    ankleTrail.push({ x: ankleX, y: ankleY });
+    if (ankleTrail.length > 28) ankleTrail.shift();
+    if (ankleTrail.length > 2) {
+      ctx.save();
+      for (let i = 1; i < ankleTrail.length; i++) {
+        const a = i / ankleTrail.length;
+        ctx.beginPath();
+        ctx.moveTo(ankleTrail[i - 1].x, ankleTrail[i - 1].y);
+        ctx.lineTo(ankleTrail[i].x, ankleTrail[i].y);
+        ctx.strokeStyle = `rgba(192, 132, 252, ${(a * 0.55).toFixed(2)})`;
+        ctx.lineWidth = 1.5 + a * 3.0;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // 1. Torso / Pelvis Lumbar (L4-L5 -> Cadera)
+  drawMuscleSilhouette(ctx, lumX, lumY, hipX, hipY, 24 * scale, 26 * scale, 28 * scale, 3 * scale);
+  if (opts.bones) {
+    // Vértebras lumbares + cresta ilíaca estilizada
+    drawBoneSegment(ctx, lumX, lumY, hipX, hipY, 8 * scale, 5 * scale);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(hipX, hipY - 6 * scale, 18 * scale, 13 * scale, pelRad, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. Muslo / Fémur (Cadera -> Rodilla)
+  drawMuscleSilhouette(ctx, hipX, hipY, kneeX, kneeY, 28 * scale, 27 * scale, 18 * scale, 6 * scale);
+  if (opts.bones) {
+    drawBoneSegment(ctx, hipX, hipY, kneeX, kneeY, 10 * scale, 5.2 * scale);
+  }
+
+  // 3. Pierna / Tibia (Rodilla -> Tobillo)
+  drawMuscleSilhouette(ctx, kneeX, kneeY, ankleX, ankleY, 18 * scale, 20 * scale, 11 * scale, -5 * scale);
+  if (opts.bones) {
+    drawBoneSegment(ctx, kneeX, kneeY, ankleX, ankleY, 9 * scale, 4.4 * scale);
+    // Rótula (Patella) anterior a la rodilla
+    const patAng = (thighScreenAng + shankScreenAng) * 0.5 - Math.PI / 2;
+    const patX = kneeX + Math.cos(patAng) * (15 * scale);
+    const patY = kneeY + Math.sin(patAng) * (15 * scale);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(patX, patY, 4.5 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 4. Pie / Calzado Deportivo Biomecánico Esculpido (sistema de coordenadas local al pie)
+  ctx.save();
+  ctx.translate(ankleX, ankleY);
+  ctx.rotate(footScreenAng);
+  // Eje +X = hacia la punta del pie; Eje +Y = hacia la planta/suela
+  const soleY = 16 * scale;
+  ctx.beginPath();
+  // Collar del tobillo posterior -> contrafuerte del talón -> suela -> puntera curva -> empeine
+  ctx.moveTo(-11 * scale, -4 * scale);
+  ctx.quadraticCurveTo(-24 * scale, 2 * scale, -22 * scale, soleY - 3 * scale);
+  ctx.quadraticCurveTo(-20 * scale, soleY + 2 * scale, -10 * scale, soleY + 2 * scale);
+  ctx.lineTo(48 * scale, soleY + 2 * scale);
+  ctx.quadraticCurveTo(68 * scale, soleY + 1 * scale, 66 * scale, soleY - 7 * scale);
+  ctx.quadraticCurveTo(63 * scale, soleY - 13 * scale, 44 * scale, soleY - 14 * scale);
+  ctx.quadraticCurveTo(22 * scale, -2 * scale, 10 * scale, -6 * scale);
+  ctx.closePath();
+
+  const shoeGrad = ctx.createLinearGradient(-22 * scale, 0, 66 * scale, 0);
+  shoeGrad.addColorStop(0, "rgba(56, 189, 248, 0.30)");
+  shoeGrad.addColorStop(0.55, "rgba(99, 102, 241, 0.26)");
+  shoeGrad.addColorStop(1, "rgba(192, 132, 252, 0.38)");
+  ctx.fillStyle = shoeGrad;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(226, 232, 240, 0.62)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Entresuela deportiva luminosa (Midsole)
+  ctx.beginPath();
+  ctx.moveTo(-19 * scale, soleY - 2 * scale);
+  ctx.lineTo(63 * scale, soleY - 2 * scale);
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.restore();
+
+  if (opts.bones) {
+    drawBoneSegment(ctx, heelX, heelY, toeX - Math.cos(footScreenAng) * (10 * scale), toeY - Math.sin(footScreenAng) * (10 * scale), 4.5 * scale, 2.8 * scale);
+  }
+
+  // Articulaciones luminosas (Cadera, Rodilla, Tobillo)
+  [
+    { x: hipX, y: hipY, r: 6.5 * scale, c: "#bae6fd" },
+    { x: kneeX, y: kneeY, r: 7.5 * scale, c: "#38bdf8" },
+    { x: ankleX, y: ankleY, r: 6.0 * scale, c: "#c084fc" }
+  ].forEach((j) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(j.x, j.y, j.r, 0, Math.PI * 2);
+    ctx.fillStyle = j.c;
+    ctx.shadowColor = j.c;
+    ctx.shadowBlur = 14;
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Goniómetros visuales sobre Rodilla y Tobillo
+  drawJointArc(
+    ctx, kneeX, kneeY,
+    thighScreenAng, shankScreenAng,
+    34 * scale,
+    smooth.knee < -5 ? "rgba(251, 191, 36, 1)" : "rgba(56, 189, 248, 1)",
+    `${smooth.knee >= 0 ? "+" : ""}${smooth.knee.toFixed(1)}°`,
+    24 * scale, -14 * scale
+  );
+
+  const neutralFootAng = shankScreenAng - Math.PI / 2;
+  drawJointArc(
+    ctx, ankleX, ankleY,
+    neutralFootAng, footScreenAng,
+    26 * scale,
+    "rgba(192, 132, 252, 1)",
+    `${smooth.ankle >= 0 ? "+" : ""}${smooth.ankle.toFixed(1)}°`,
+    22 * scale, -18 * scale
+  );
+
+  // 5. Pods físicos KNTX sobre sus puntos anatómicos reales
+  drawImuPod(ctx, (lumX + hipX) * 0.5, (lumY + hipY) * 0.5, -pelRad, "L4-L5", target.nodesOnline[0], "#38bdf8");
+  drawImuPod(
+    ctx,
+    hipX + (kneeX - hipX) * 0.52,
+    hipY + (kneeY - hipY) * 0.52,
+    thighScreenAng - Math.PI / 2,
+    "Fémur",
+    target.nodesOnline[2],
+    "#38bdf8"
+  );
+  drawImuPod(
+    ctx,
+    kneeX + (ankleX - kneeX) * 0.58,
+    kneeY + (ankleY - kneeY) * 0.58,
+    shankScreenAng - Math.PI / 2,
+    "Tibia",
+    target.nodesOnline[1],
+    "#34d399"
+  );
+  drawImuPod(
+    ctx,
+    (ankleX + toeX) * 0.52,
+    (ankleY + toeY) * 0.52 - 4 * scale,
+    footScreenAng,
+    "Pie",
+    target.nodesOnline[3],
+    "#c084fc"
+  );
+}
+
+/* ============================================================================
+   GRÁFICAS STREAMING EN CRISTAL (60 FPS)
+   ============================================================================ */
+function renderAngleChart() {
+  const canvas = document.getElementById("angleChart");
+  const { ctx, w, h } = fitCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 38, padR = 10, padT = 10, padB = 18;
+  const cw = w - padL - padR;
+  const ch = h - padT - padB;
+  const yMin = -95, yMax = 155;
+  const mapY = (v) => padT + ch * (1 - (v - yMin) / (yMax - yMin));
+
+  // Guías horizontales (-90, 0, +90, +135)
+  [
+    { v: 135, c: "rgba(255,255,255,0.06)", lbl: "+135°" },
+    { v: 90,  c: "rgba(251,113,133,0.35)", lbl: "+90°" },
+    { v: 0,   c: "rgba(255,255,255,0.18)", lbl: "0°" },
+    { v: -60, c: "rgba(251,191,36,0.22)",  lbl: "-60°" }
+  ].forEach((g) => {
+    const y = mapY(g.v);
+    ctx.beginPath();
+    ctx.setLineDash(g.v === 90 ? [5, 4] : []);
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.strokeStyle = g.c;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(148,163,184,0.75)";
+    ctx.font = "600 10px -apple-system, sans-serif";
+    ctx.fillText(g.lbl, 2, y + 3);
+  });
+
+  const drawSeries = (arr, stroke, fillTop) => {
+    if (arr.length < 2) return;
+    ctx.save();
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = padL + (i / (MAX_HIST - 1)) * cw;
+      const y = mapY(Math.max(yMin, Math.min(yMax, v)));
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    if (fillTop) {
+      const lastX = padL + ((arr.length - 1) / (MAX_HIST - 1)) * cw;
+      ctx.lineTo(lastX, mapY(0));
+      ctx.lineTo(padL, mapY(0));
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, padT, 0, h - padB);
+      g.addColorStop(0, fillTop);
+      g.addColorStop(1, "rgba(56,189,248,0)");
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  drawSeries(histKnee, "#38bdf8", "rgba(56, 189, 248, 0.22)");
+  drawSeries(histAnkle, "#c084fc", null);
+}
+
+function renderAccelChart() {
+  const canvas = document.getElementById("accelChart");
+  const { ctx, w, h } = fitCanvas(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 38, padR = 10, padT = 10, padB = 18;
+  const cw = w - padL - padR;
+  const ch = h - padT - padB;
+  const yMin = 0, yMax = 6.0;
+  const mapY = (v) => padT + ch * (1 - (v - yMin) / (yMax - yMin));
+
+  [
+    { v: 5.0, c: "rgba(255,255,255,0.06)", lbl: "5.0g" },
+    { v: 3.0, c: "rgba(251,191,36,0.55)",  lbl: "3.0g" },
+    { v: 1.0, c: "rgba(255,255,255,0.16)", lbl: "1.0g" }
+  ].forEach((g) => {
+    const y = mapY(g.v);
+    ctx.beginPath();
+    ctx.setLineDash(g.v === 3.0 ? [5, 4] : []);
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.strokeStyle = g.c;
+    ctx.lineWidth = g.v === 3.0 ? 1.4 : 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = g.v === 3.0 ? "#fbbf24" : "rgba(148,163,184,0.75)";
+    ctx.font = "600 10px -apple-system, sans-serif";
+    ctx.fillText(g.lbl, 3, y + 3);
+  });
+
+  if (histAccel.length >= 2) {
+    ctx.save();
+    ctx.beginPath();
+    histAccel.forEach((v, i) => {
+      const x = padL + (i / (MAX_HIST - 1)) * cw;
+      const y = mapY(Math.max(yMin, Math.min(yMax, v)));
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2.1;
+    ctx.stroke();
+
+    const lastX = padL + ((histAccel.length - 1) / (MAX_HIST - 1)) * cw;
+    ctx.lineTo(lastX, padT + ch);
+    ctx.lineTo(padL, padT + ch);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, padT, 0, padT + ch);
+    g.addColorStop(0, "rgba(52, 211, 153, 0.28)");
+    g.addColorStop(1, "rgba(52, 211, 153, 0.01)");
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ============================================================================
+   LOOP DE ANIMACIÓN PRINCIPAL (60 / 120 FPS)
+   ============================================================================ */
+function animateFrame() {
+  const alpha = 0.65; // Respuesta casi instantánea (<25 ms) para marcha y carrera
+  smooth.pelvis += (target.pelvis - smooth.pelvis) * alpha;
+  smooth.hip    += (target.hip    - smooth.hip)    * alpha;
+  smooth.knee   += (target.knee   - smooth.knee)   * alpha;
+  smooth.ankle  += (target.ankle  - smooth.ankle)  * alpha;
+  smooth.tibiaG += (target.tibiaG - smooth.tibiaG) * alpha;
+
+  renderLegAvatar();
+  renderAngleChart();
+  renderAccelChart();
+  requestAnimationFrame(animateFrame);
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  loadPorts();
+  connectSSE();
+  requestAnimationFrame(animateFrame);
+});
+</script>
+</body>
+</html>

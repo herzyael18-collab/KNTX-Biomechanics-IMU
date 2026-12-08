@@ -1,0 +1,8 @@
+version: 1
+bundleID: com.herzyael.kntx
+product: KNTX
+infoPath: Info.plist
+iconPath: Resources/AppIcon.png
+extensions:
+  - product: KNTXWidget
+    infoPath: KNTXWidget-Info.plist
