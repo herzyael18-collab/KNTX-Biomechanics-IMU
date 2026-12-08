@@ -57,27 +57,33 @@ Adafruit_BNO08x bno08x(PIN_BNO_RST);
 sh2_SensorValue_t sensorValue;
 
 // Estado de sincronización SNTP con el Gateway
-volatile int64_t g_clockOffsetMs = 0;
-volatile bool    g_hasSync       = false;
-volatile uint32_t g_syncCount    = 0;
+volatile int64_t g_clockOffsetMs   = 0;
+volatile bool    g_hasSync         = false;
+volatile uint32_t g_syncCount      = 0;
+volatile bool    g_remoteCalibReq  = false;
+volatile uint32_t g_lastCalibSeq   = 0xFFFFFFFFUL;
 
 // Último cuaternión y aceleración válidos leídos del coprocesador SH-2
 static float g_quat[4]   = {1.0f, 0.0f, 0.0f, 0.0f};
 static float g_accel[3]  = {0.0f, 0.0f, 1.0f};
 static uint8_t g_calib   = 0;
 static bool g_useMagMode = false; // false = Game Rotation Vector (sin mag); true = Rotation Vector (con mag)
+static bool g_bnoReady   = false;
 
 // Contadores de diagnóstico y cumplimiento de PV-01 / PV-02 / RQ-01
-static uint16_t g_seqNum       = 0;
-static uint32_t g_spiReadsOk   = 0;
-static uint32_t g_spiReadsErr  = 0;
-static uint32_t g_txOkCount    = 0;
-static uint32_t g_txErrCount   = 0;
-static uint32_t g_maxSpiReadUs = 0;
+static uint16_t g_seqNum          = 0;
+static uint32_t g_spiReadsOk      = 0;
+static uint32_t g_spiReadsErr     = 0;
+static uint32_t g_txOkCount       = 0;
+static uint32_t g_txErrCount      = 0;
+static uint32_t g_maxSpiReadUs    = 0;
+static uint32_t g_bnoRecoverCount = 0;
 
-// Temporizadores no bloqueantes
-static uint64_t g_lastSampleUs = 0;
-static uint32_t g_lastStatMs   = 0;
+// Temporizadores no bloqueantes y Watchdog anti-congelamiento BNO085 (v2 PC5)
+static uint64_t g_lastSampleUs    = 0;
+static uint32_t g_lastStatMs      = 0;
+static uint32_t g_lastBnoEventMs  = 0;
+static uint32_t g_lastRecoverMs   = 0;
 
 // ============================================================================
 // CALLBACKS DE ESP-NOW (CORE 3.x ESP32)
@@ -97,6 +103,10 @@ void onEspNowRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len)
     g_clockOffsetMs = (int64_t)syncMsg.gateway_ms - localNowMs;
     g_hasSync = true;
     g_syncCount++;
+    if (syncMsg.reset_calib == 1 && syncMsg.sync_seq != g_lastCalibSeq) {
+      g_lastCalibSeq = syncMsg.sync_seq;
+      g_remoteCalibReq = true;
+    }
   }
 }
 
@@ -138,14 +148,18 @@ bool initBno085Spi() {
 
   if (!bno08x.begin_SPI(PIN_BNO_CS, PIN_BNO_INT, &SPI)) {
     Serial.println("[ERROR] BNO085 no detectado en bus SPI (verifica PS0=HIGH, PS1=HIGH y cableado < 10 cm).");
+    g_bnoReady = false;
     return false;
   }
 
   Serial.println("[OK] BNO085 inicializado correctamente por SPI (3 MHz).");
   if (!configureBnoReports(g_useMagMode)) {
     Serial.println("[ERROR] No se pudieron habilitar reportes SH-2 del BNO085.");
+    g_bnoReady = false;
     return false;
   }
+  g_bnoReady = true;
+  g_lastBnoEventMs = millis();
   return true;
 }
 
@@ -154,6 +168,7 @@ bool initBno085Spi() {
  */
 bool initEspNow() {
   WiFi.mode(WIFI_STA);
+  WiFi.setTxPower(WIFI_POWER_15dBm); // Evita picos de corriente en batería LiPo y mantiene buen alcance corporal
   WiFi.disconnect();
   esp_wifi_set_channel(KNTX_ESPNOW_CHANNEL, WIFI_SECOND_CHAN_NONE);
 
@@ -222,13 +237,46 @@ void loop() {
   }
 
   // 2. Recuperación automática si el BNO085 se reinicia por ruido eléctrico o caída de tensión
-  if (bno08x.wasReset()) {
+  if (g_bnoReady && bno08x.wasReset()) {
     Serial.println("[WARN] BNO085 reiniciado; reconfigurando reportes SH-2...");
     configureBnoReports(g_useMagMode);
+    g_lastBnoEventMs = millis();
   }
 
-  // 3. Lectura SPI optimizada por pin INT (activo bajo): evita bloqueos de espera y garantiza lectura <= 1.5 ms (RP-04)
-  if (digitalRead(PIN_BNO_INT) == LOW) {
+  // 2B. Watchdog anti-congelamiento BNO085 (800 ms sin reporte nuevo -> reset seguro)
+  uint32_t nowMs = millis();
+  bool needWatchdogRecover = ((nowMs - g_lastBnoEventMs) >= 800) && ((nowMs - g_lastRecoverMs) >= 2000);
+  if (g_remoteCalibReq) {
+    g_remoteCalibReq = false;
+    if (!g_bnoReady || (nowMs - g_lastBnoEventMs) >= 200) {
+      needWatchdogRecover = true;
+    } else {
+      configureBnoReports(g_useMagMode);
+    }
+  }
+  if (needWatchdogRecover) {
+    g_lastRecoverMs = nowMs;
+    g_bnoRecoverCount++;
+    if (g_bnoReady) {
+      Serial.printf("[RECOVER] BNO085 Tibia sin eventos (%lu ms) -> hardwareReset #%lu...\n",
+                    (unsigned long)(nowMs - g_lastBnoEventMs), (unsigned long)g_bnoRecoverCount);
+      bno08x.hardwareReset();
+      delay(120);
+      if (configureBnoReports(g_useMagMode)) {
+        g_lastBnoEventMs = millis();
+        Serial.println("[RECOVER] BNO085 Tibia reactivado correctamente.");
+      }
+    } else {
+      Serial.printf("[RECOVER] Reintentando initBno085Spi #%lu...\n", (unsigned long)g_bnoRecoverCount);
+      initBno085Spi();
+    }
+    g_lastSampleUs = esp_timer_get_time();
+  }
+
+  // 3. Lectura SPI optimizada por pin INT (activo bajo): drena hasta 4 eventos pendientes
+  int drained = 0;
+  while (g_bnoReady && digitalRead(PIN_BNO_INT) == LOW && drained < 4) {
+    drained++;
     uint64_t tReadStart = esp_timer_get_time();
     if (bno08x.getSensorEvent(&sensorValue)) {
       uint32_t readDurationUs = (uint32_t)(esp_timer_get_time() - tReadStart);
@@ -236,6 +284,7 @@ void loop() {
         g_maxSpiReadUs = readDurationUs;
       }
       g_spiReadsOk++;
+      g_lastBnoEventMs = millis();
 
       switch (sensorValue.sensorId) {
         case SH2_GAME_ROTATION_VECTOR:
@@ -264,6 +313,8 @@ void loop() {
         default:
           break;
       }
+    } else {
+      break;
     }
   }
 
