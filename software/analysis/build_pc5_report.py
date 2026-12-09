@@ -583,7 +583,7 @@ def build_report():
         ("Categoría / Arquetipo", "Categoría E — Biomecatrónica  |  Arquetipo C (Sistemas Embebidos, Biomédicos e IoT)"),
         ("Alcance Acordado (Semestre 1)", "1 Extremidad Inferior Derecha (Tibia BNO085, Fémur BMI160, Pie BMI160) + Gateway Central Lumbar (ESP32-S3 + BMI160) + App Nativa iOS KNTX"),
         ("Repositorio Digital Oficial", "https://github.com/herzyael18-collab/KNTX-Biomechanics-IMU  (Etiqueta de cierre: v3-AsBuilt)"),
-        ("Evidencia Multimedia PC4 / PC5", "PC4: https://youtu.be/6kpxBTlRQXI  |  PC5: Video continuo 63.2 s en gimnasio + recorrido iOS 11.7 s [Anexar enlace abierto Drive/YouTube]"),
+        ("Evidencia Multimedia PC4 / PC5", "PC5 Continuo (49 s, Oculto): https://youtube.com/shorts/xYuzkdGX-VQ\nPC4 Integración: https://youtu.be/6kpxBTlRQXI"),
         ("Fecha, Revisión y Sede", "9 de diciembre de 2026  ·  Rev. 3.0 As-Built  ·  Mérida, Yucatán, México"),
     ]
     add_styled_table(
@@ -894,13 +894,13 @@ def build_report():
 
     add_callout(
         doc,
-        "Evidencia Multimedia Continua As-Built (Videos Reales Capturados el 8 de Diciembre de 2026)",
+        "Evidencia Multimedia Continua As-Built (Video Verificado en YouTube — Acceso por Enlace)",
         [
-            "• Video 1 — Prueba de Campo Continua Sin Cortes (63.2 s, Gimnasio Universidad Modelo): Corredor equipado con los "
-            "4 módulos KNTX en batería corriendo libremente sobre duela mientras el iPhone recibe telemetría BLE 5.0 en mano "
-            "(fotogramas documentados en Figura 3.5). Enlace abierto (YouTube/Drive): [Insertar URL pública al subir video].",
-            "• Video 2 — Recorrido Real de la App Nativa iOS KNTX en iPhone (11.7 s): Demostración de Inicio, sesiones reales "
-            "(1.02 km / 46 cm), Progreso, Moments y Perfil (pantallas extraídas en Figura 2.6)."
+            "• Video Oficial PC5 — Demostración Continua Sin Cortes (49 s, YouTube Oculto): https://youtube.com/shorts/xYuzkdGX-VQ "
+            "— Muestra en una sola toma el encendido en batería de los 4 módulos colocados sobre el cuerpo (Lumbar S3, Fémur, Tibia y Pie), "
+            "el enlace inalámbrico BLE 5.0 con la app nativa iOS ('Tus sensores están listos'), la calibración postural ('Párate derecho y quieto') y el registro en vivo.",
+            "• Video Complementario de Campo (63.2 s, Gimnasio Universidad Modelo) y Recorrido App iOS (11.7 s): Fotogramas de "
+            "validación en duela (carrera 1.02 km y salto vertical 46 cm) integrados en las Figuras 2.6 y 3.5."
         ],
         accent_hex=HEX_PETROLEO, bg_hex=HEX_NIEBLA_LT, title_rgb=RGB_PET_OSC
     )
