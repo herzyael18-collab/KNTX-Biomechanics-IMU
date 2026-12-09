@@ -101,6 +101,11 @@ def set_table_borders_clean(table, color=HEX_BORDE):
 
 
 def set_table_fixed_widths(table, col_widths_in):
+    # Escalar automáticamente de 7.0 in a 7.40 in (márgenes editoriales amplios de 0.55 in)
+    s = sum(col_widths_in)
+    if abs(s - 7.0) < 0.05:
+        scale = 7.40 / s
+        col_widths_in = [w * scale for w in col_widths_in]
     table.autofit = False
     tblPr = table._tbl.tblPr
     tblLayout = parse_xml(f'<w:tblLayout {nsdecls("w")} w:type="fixed"/>')
@@ -397,21 +402,23 @@ def add_styled_table(doc, caption_num, caption_title, headers, rows, col_widths,
     return tbl
 
 
-def add_figure(doc, img_path, fig_num, caption_text, width_in=6.75):
+def add_figure(doc, img_path, fig_num, caption_text, width_in=7.38):
+    # Maximizar tamaño de figura al ancho útil completo (7.38 in) según preferencia docente
+    width_in = max(width_in, 7.35)
     p_img = doc.add_paragraph()
     p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_img.paragraph_format.space_before = Pt(6)
-    p_img.paragraph_format.space_after = Pt(3)
+    p_img.paragraph_format.space_before = Pt(4)
+    p_img.paragraph_format.space_after = Pt(2)
     p_img.paragraph_format.keep_with_next = True
     p_img.add_run().add_picture(img_path, width=Inches(width_in))
 
     p_cap = doc.add_paragraph()
     p_cap.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p_cap.paragraph_format.left_indent = Inches(0.15)
-    p_cap.paragraph_format.right_indent = Inches(0.15)
+    p_cap.paragraph_format.left_indent = Inches(0.08)
+    p_cap.paragraph_format.right_indent = Inches(0.08)
     p_cap.paragraph_format.space_before = Pt(0)
-    p_cap.paragraph_format.space_after = Pt(8)
-    p_cap.paragraph_format.line_spacing = 1.10
+    p_cap.paragraph_format.space_after = Pt(6)
+    p_cap.paragraph_format.line_spacing = 1.08
     r1 = p_cap.add_run(f"Figura {fig_num}. ")
     r1.font.name = "Consolas"; r1.font.size = Pt(8.6); r1.font.bold = True; r1.font.color.rgb = RGB_PETROLEO
     r2 = p_cap.add_run(caption_text)
@@ -425,14 +432,14 @@ def add_figure(doc, img_path, fig_num, caption_text, width_in=6.75):
 def build_report():
     doc = Document()
 
-    # Configurar página Carta (8.5 x 11 in) y márgenes editoriales de 0.75 in
+    # Configurar página Carta (8.5 x 11 in) y márgenes amplios (0.55 in izq/der -> 7.40 in útil para figuras grandes)
     for sec in doc.sections:
         sec.page_width = Inches(8.5)
         sec.page_height = Inches(11.0)
-        sec.top_margin = Inches(0.75)
-        sec.bottom_margin = Inches(0.75)
-        sec.left_margin = Inches(0.75)
-        sec.right_margin = Inches(0.75)
+        sec.top_margin = Inches(0.62)
+        sec.bottom_margin = Inches(0.62)
+        sec.left_margin = Inches(0.55)
+        sec.right_margin = Inches(0.55)
         sec.different_first_page_header_footer = True
 
         # Encabezado páginas interiores
