@@ -332,7 +332,7 @@ def make_fig03_montaje_anatomico():
     fig, ax = plt.subplots(figsize=(11.2, 6.2), dpi=300)
     add_kntx_header(
         fig,
-        "FIGURA 2.3 · COLOCACIÓN ANATÓMICA Y MARCOS DE REFERENCIA (ISB / SEEL 2014)",
+        "FIGURA 2.5 · COLOCACIÓN ANATÓMICA Y MARCOS DE REFERENCIA (ISB / SEEL 2014)",
         "DISTRIBUCIÓN DE LOS 4 MÓDULOS EN PIERNA DERECHA + ESPALDA BAJA (L4–L5)",
         "Proyección sagital inmune a deriva de yaw mediante vector gravedad en postura neutral ('c') y ejes de bisagra calibrados"
     )

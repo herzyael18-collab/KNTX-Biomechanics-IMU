@@ -547,9 +547,9 @@ def build_report():
     set_row_cant_split(kpi_tbl.rows[0])
     kpis = [
         ("4 NODOS", "SPI 3 MHz As-Built\nLumbar + Pierna Der."),
-        ("100.0 Hz", "Jitter P95 = 0.00 ms\n0 Overflows FreeRTOS"),
-        ("55,735", "Muestras reales .CSV\nAuditables en GitHub"),
-        ("< 1.0%", "Costo vs. Movella Xsens\n($2,340 vs. $240k MXN)"),
+        ("399.95 Hz", "100 Hz/nodo · Jitter 0 ms\n0 Overflows FreeRTOS"),
+        ("1.02 km", "Prueba real en cancha\n55,735 muestras .CSV"),
+        ("0.98%", "Costo vs. Movella Xsens\n($2,340 vs. $240k MXN)"),
     ]
     for idx, (big, sub) in enumerate(kpis):
         c = kpi_tbl.cell(0, idx)
@@ -581,55 +581,96 @@ def build_report():
         ("Integrantes y Matrículas", "Yael Alejandro Yah Hernández (15234422@modelo.edu.mx)\nJorge Carlos Contreras Rodríguez (15233640@modelo.edu.mx)"),
         ("Docente Titular Evaluador", "Dr. Rodrigo Daniel Solís Ortega (rodrigo.solis@modelo.edu.mx)"),
         ("Categoría / Arquetipo", "Categoría E — Biomecatrónica  |  Arquetipo C (Sistemas Embebidos, Biomédicos e IoT)"),
-        ("Alcance Acordado (Semestre 1)", "1 Extremidad Inferior Derecha (Tibia BNO085, Fémur BMI160, Pie BMI160) + Gateway Central Lumbar (ESP32-S3 + BMI160) + App iOS KNTX"),
+        ("Alcance Acordado (Semestre 1)", "1 Extremidad Inferior Derecha (Tibia BNO085, Fémur BMI160, Pie BMI160) + Gateway Central Lumbar (ESP32-S3 + BMI160) + App Nativa iOS KNTX"),
         ("Repositorio Digital Oficial", "https://github.com/herzyael18-collab/KNTX-Biomechanics-IMU  (Etiqueta de cierre: v3-AsBuilt)"),
-        ("Video de Integración PC4 / PC5", "PC4: https://youtu.be/6kpxBTlRQXI  |  PC5 (30–60 s continuo): [PENDIENTE: insertar enlace abierto de YouTube/Drive]"),
-        ("Fecha y Sede de Entrega", "8 de diciembre de 2026  ·  Mérida, Yucatán, México"),
+        ("Evidencia Multimedia PC4 / PC5", "PC4: https://youtu.be/6kpxBTlRQXI  |  PC5: Video continuo 63.2 s en gimnasio + recorrido iOS 11.7 s [Anexar enlace abierto Drive/YouTube]"),
+        ("Fecha, Revisión y Sede", "9 de diciembre de 2026  ·  Rev. 3.0 As-Built  ·  Mérida, Yucatán, México"),
     ]
     add_styled_table(
         doc, "0.1", "Ficha Técnica e Identificación Institucional del Entregable PC5",
         ["Campo de Identificación", "Información Verificada del Proyecto KNTX"],
-        meta_rows, [2.15, 4.85], font_pt=8.7
+        meta_rows, [2.15, 4.85], font_pt=8.5
     )
+
+    # Franja inferior de control documental en portada
+    ctrl_tbl = doc.add_table(rows=1, cols=3)
+    ctrl_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    set_table_fixed_widths(ctrl_tbl, [2.35, 2.35, 2.30])
+    set_row_cant_split(ctrl_tbl.rows[0])
+    ctrl_items = [
+        "CÓDIGO: KNTX-PC5-2026-REV3",
+        "ESTADO: AS-BUILT VALIDADO",
+        "MARCO: CDIO FASE II · D+i",
+    ]
+    for idx, txt in enumerate(ctrl_items):
+        cc = ctrl_tbl.cell(0, idx)
+        set_cell_shading(cc, HEX_PET_OSC)
+        set_cell_margins(cc, top=65, bottom=65, left=80, right=80)
+        cp = cc.paragraphs[0]
+        cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        cp.paragraph_format.space_after = Pt(0)
+        cr = cp.add_run(txt)
+        cr.font.name = "Consolas"; cr.font.size = Pt(7.6); cr.font.bold = True; cr.font.color.rgb = RGB_MENTA
 
     doc.add_page_break()
 
     # ========================================================================
-    # ÍNDICE GENERAL Y CONTENIDO DEL REPORTE
+    # RESUMEN EJECUTIVO, CONTROL DE VERSIONES E ÍNDICE GENERAL (PÁGINA 2)
     # ========================================================================
-    add_h1(doc, "0.0", "Estructura del Reporte Técnico PC5")
-    add_body(
+    add_h1(doc, "0.0", "Resumen Ejecutivo, Control Documental e Índice General")
+    add_callout(
         doc,
-        "El presente documento consolida la etapa Implementar (I) del marco educativo CDIO y marca el cierre técnico "
-        "de la Fase II del Modelo D+i de la Universidad Modelo. Su estructura atiende íntegramente las siete secciones "
-        "obligatorias de la Guía General de Evidencias PC5/PC6 y los requisitos específicos de la Guía de Evaluación "
-        "KNTX (Matriz de Cumplimiento de 8 bloques y Expediente de Auditoría de Desviaciones, Presupuesto y Cronograma)."
+        "Resumen Ejecutivo (Abstract Técnico — Cierre de Fase II)",
+        [
+            "KNTX es un sistema wearable inercial de bajo costo diseñado para cuantificar la biomecánica de extremidad "
+            "inferior en campo con rigor de laboratorio. Al cierre del Punto de Control 5 (PC5), el sistema pasó de un "
+            "montaje parcial en protoboard de 2 nodos (PC4) a cuatro módulos autónomos soldados en placa perforada con "
+            "baterías LiPo de 3.7 V (400 mAh), protección HW-373 (TP4056 + DW01A/FS8205A), carcasas paramétricas diseñadas "
+            "en SolidWorks para PETG y una aplicación nativa iOS en SwiftUI comunicada por Bluetooth LE 5.0.",
+            "En pruebas verificables en banco, cuerpo y campo se consolidaron 55,735 muestras crudas (.CSV en GitHub) "
+            "alcanzando 399.95 Hz agregados (99.94–100.00 Hz por nodo), jitter percentil 95 de 0.00 ms, deriva estática "
+            "< 1.0 °/min sin magnetómetro, inmunidad a Gimbal Lock (-83.87° a +157.34°) y operación continua sin cables "
+            "en el gimnasio de la Universidad Modelo (carrera real de 1.02 km en 5:56 min y salto vertical de 46 cm), "
+            "con un gasto ejecutado de $2,340 MXN (< 1% del costo de Movella Xsens MVN Awinda)."
+        ],
+        accent_hex=HEX_PET_OSC, bg_hex=HEX_PAPEL, title_rgb=RGB_PET_OSC
     )
-    toc_rows = [
-        ("Sección 1.0", "Introducción y Resolución Definitiva de Desafíos PC4", "Objetivo SMART, alcance Semestre 1 y cierre de deuda técnica PC4."),
-        ("Sección 2.0", "Implementación Final Integrada (Estado As-Built)", "Hardware soldado de 4 nodos, firmware Dual-Core v3.1, CAD SolidWorks PETG y App iOS KNTX."),
-        ("Sección 3.0", "Pruebas Finales y Validación Experimental (Plan PC2)", "Resultados cuantitativos reales (55,735 muestras CSV) y protocolos de campo/laboratorio."),
-        ("Sección 4.0", "Matriz de Cumplimiento Final (PC2 vs. PC5)", "Cruce consolidado del 100% de requisitos RF, RP y RQ con evidencia verificable."),
-        ("Sección 5.0", "Expediente de Auditoría y Cierre del Proyecto", "5.1 Desviaciones de integración (10%), 5.2 Cierre presupuestal (5%), 5.3 Gantt y GitHub (5%)."),
-        ("Sección 6.0", "Conclusiones y Transición a Fase III (PC6)", "Dictamen técnico, delimitación FAT vs. SAT y preparación para Memoria APA + Artículo IEEE."),
-        ("Sección 7.0", "Referencias Técnicas y Normativas (APA 7ª Ed.)", "Fuentes científicas, datasheets de hardware y estándares internacionales citados."),
+
+    rev_rows = [
+        ("v1.0 (PC2)", "Oct 2026", "Definición de requisitos (RF/RP/RQ), arquitectura de 12 nodos BNO085 y presupuesto ($7,451 MXN)."),
+        ("v2.0 (PC4)", "Nov 2026", "Banco en protoboard de 2 nodos (SPI 3 MHz), validación de deriva < 1 °/min y transición a arquitectura híbrida."),
+        ("v3.0 (PC5)", "Dic 2026", "4 módulos soldados portátiles, firmware Dual-Core v3.1 (80 MHz), CAD SolidWorks PETG, App iOS real y prueba de campo 1.02 km."),
     ]
     add_styled_table(
-        doc, "0.2", "Mapa de Contenidos y Trazabilidad con la Rúbrica Oficial de PC5",
+        doc, "0.2", "Control de Versiones y Evolución del Sistema KNTX (Fase I → Cierre Fase II)",
+        ["Versión / Hito", "Fecha", "Resumen de Evolución Verificada"],
+        rev_rows, [1.10, 0.90, 5.00], font_pt=8.2
+    )
+
+    toc_rows = [
+        ("Sección 1.0", "Introducción y Resolución Definitiva de Desafíos PC4", "Objetivo SMART, alcance Semestre 1 y cierre de deuda técnica PC4."),
+        ("Sección 2.0", "Implementación Final Integrada (Estado As-Built)", "Electrónica 4 nodos, CAD PETG + corte mecánico, fotos reales de taller y App iOS."),
+        ("Sección 3.0", "Pruebas Finales y Validación Experimental (Banco, Cuerpo y Campo)", "55,735 muestras CSV, validación 4 nodos a 100 Hz y corrida real de 1.02 km en gimnasio."),
+        ("Sección 4.0", "Matriz de Cumplimiento Final (PC2 vs. PC5)", "Cruce consolidado de 8 bloques sobre el 100% de requisitos RF, RP y RQ."),
+        ("Sección 5.0", "Expediente de Auditoría, Desviaciones y Cierre del Proyecto", "5.1 Desviaciones (10%), 5.2 Cierre presupuestal (5%), 5.3 Gantt y GitHub (5%)."),
+        ("Sección 6.0", "Conclusiones y Transición a Fase III (PC6)", "Dictamen técnico FAT vs. SAT y hoja de ruta hacia Memoria APA + Artículo IEEE."),
+        ("Sección 7.0", "Referencias Técnicas y Normativas (APA 7ª Ed.)", "21 fuentes científicas, datasheets de hardware y normativas ISO/IEC citadas."),
+    ]
+    add_styled_table(
+        doc, "0.3", "Mapa de Contenidos y Trazabilidad Directa con la Rúbrica Oficial de PC5",
         ["Sección", "Título Oficial", "Alcance y Evidencia Documentada"],
-        toc_rows, [1.05, 2.55, 3.40], font_pt=8.5
+        toc_rows, [1.05, 2.55, 3.40], font_pt=8.2
     )
 
     add_callout(
         doc,
         "Declaración de Veracidad Científica y Trazabilidad (Candado 3 — Guía PC5)",
         [
-            "Todas las cifras experimentales, curvas, espectros, dimensiones CAD (.STL) y métricas de red reportadas en este "
-            "documento provienen directamente de registros crudos (.CSV) capturados en los módulos físicos KNTX y de los "
-            "modelos reales exportados desde SolidWorks. Ningún valor fue fabricado ni sustituido por simulaciones sintéticas.",
-            "Los ensayos físicos pendientes de captura presencial en laboratorio o caminadora (osciloscopio, autonomía 3 h, "
-            "Kinovea con 8–10 corredores, IP54/lavado y fotografías del ensamble final cerrado) se declaran explícitamente con "
-            "espacios reservados y dictamen 'PARCIAL — EN VALIDACIÓN DE CAMPO' para preservar rigor metodológico."
+            "Todas las cifras experimentales, curvas, dimensiones .STL, fotografías de hardware, capturas reales de iPhone "
+            "y fotogramas de campo provienen directamente del prototipo físico KNTX y de sus 55,735 muestras .CSV en GitHub.",
+            "Los ensayos presenciales aún programados en laboratorio de Mecatrónica o caminadora (oscilogramas SPI/latencia, "
+            "descarga térmica 3 h, estudio Kinovea con 8–10 corredores e IP54/lavado) se reportan de forma transparente como "
+            "'PARCIAL / PENDIENTE' sin fabricar datos."
         ],
         accent_hex=HEX_PETROLEO, bg_hex=HEX_NIEBLA_LT, title_rgb=RGB_PET_OSC
     )
@@ -746,6 +787,22 @@ def build_report():
         width_in=6.80
     )
 
+    add_body(
+        doc,
+        "Para garantizar ensamble libre de holguras, protección del paquete LiPo y acceso ergonómico al interruptor físico "
+        "KCD1 y al cargador USB-C HW-373 sin abrir ranuras laterales vulnerables al sudor, la carcasa se resolvió en "
+        "dos piezas con cierre vertical envolvente (Base Cuna + Tapa Superior), según el corte de ingeniería de la Figura 2.3."
+    )
+    add_figure(
+        doc,
+        os.path.join(FIG_DIR, "fig_pc5_13_corte_mecanico_carcasa.png"),
+        "2.3",
+        "Sección transversal de ensamble, distribución en planta y especificaciones constructivas de la carcasa PETG en "
+        "dos piezas: aislamiento de LiPo en el fondo, collarín superior para interruptor KCD1 (21.6 × 15.6 mm), puerto "
+        "USB-C al ras, almohadilla antideslizante EVA de 2 mm y 4 barrenos M2 ocultos desde la base.",
+        width_in=6.80
+    )
+
     stl_rows = [
         ("KNTX_Gateway_S3_Base.STL", "74.80 × 56.30 × 12.50 mm", "19.15 cm³", "~18.2 g (PETG 25%)", "Ranura cinturón + apoyo PCB S3"),
         ("KNTX_Gateway_S3_Tapa.STL", "74.80 × 56.30 × 16.50 mm", "13.28 cm³", "~12.6 g (PETG 25%)", "Switch + USB-C + grabado KNTX"),
@@ -769,23 +826,34 @@ def build_report():
         "(Sección 5.1) y se resolverá en la migración a PCB SMD de Fase III."
     )
 
-    add_h2(doc, "2.3", "Colocación Anatómica, App Nativa iOS KNTX y Evidencia Fotográfica As-Built")
+    add_h2(doc, "2.3", "Evidencia Fotográfica Real de Módulos Soldados y Colocación Anatómica")
     add_body(
         doc,
-        "La Figura 2.3 documenta la orientación anatómica estandarizada de los cuatro módulos sobre el corredor (pierna "
-        "derecha + espalda baja L4–L5) y los vectores de eje de bisagra uHinge configurados en el firmware para calcular "
-        "flexión/extensión de rodilla, dorsiflexión/plantiflexión de tobillo, cadera e inclinación pélvica sin deriva de yaw."
+        "A diferencia de la etapa PC4 (protoboards sobre mesa), los cuatro módulos KNTX fueron consolidados físicamente "
+        "en placas perforadas soldadas, equipados con baterías LiPo de 3.7 V y 400 mAh (1.48 Wh), cargador-protector "
+        "HW-373 (TP4056 + DW01A), interruptor KCD1 de corte total y bandas elásticas de sujeción con Velcro (Figura 2.4). "
+        "La Figura 2.5 detalla su ubicación corporal estandarizada y ejes de bisagra uHinge para el modelo Seel (2014)."
+    )
+    add_figure(
+        doc,
+        os.path.join(FIG_DIR, "fig_pc5_10_hardware_asbuilt_real.png"),
+        "2.4",
+        "Evidencia fotográfica real de taller de los cuatro módulos KNTX soldados y autónomos en batería: Nodo 0 Lumbar "
+        "(Gateway ESP32-S3 DevKitC-1), Nodo 1 Tibia (ESP32-C3 + GY-BNO085), Nodo 2 Fémur (ESP32-C3 + BMI160) y Nodo 3 "
+        "Pie (ESP32-C3 + BMI160), cada uno montado con HW-373, LiPo 400 mAh, interruptor físico y banda elástica Velcro.",
+        width_in=6.80
     )
     add_figure(
         doc,
         os.path.join(FIG_DIR, "fig_pc5_03_montaje_anatomico_kntx.png"),
-        "2.3",
+        "2.5",
         "Guía anatómica As-Built de colocación corporal y marcos de referencia locales (ISB / Seel et al., 2014) para los "
         "cuatro módulos KNTX. Al presionar calibrar ('c') en postura neutral (N-Pose), cada nodo alinea automáticamente su "
         "vector de gravedad local eliminando la necesidad de magnetómetro.",
         width_in=6.75
     )
 
+    add_h2(doc, "2.4", "Aplicación Nativa iOS KNTX (SwiftUI / BLE 5.0) y Evidencia Real en iPhone")
     add_body(
         doc,
         "Como interfaz final de usuario (RF-06 y RF-08), se desarrolló la aplicación móvil nativa KNTX para iOS 17+ en "
@@ -798,7 +866,17 @@ def build_report():
         "Milner et al., 2006), trazado cinemático del tobillo en 40 puntos por ciclo, coach de voz, modo básquetbol "
         "(altura de salto h = g·t²/8 por tiempo de vuelo), motor de alertas de salud de 3 niveles (Nielsen et al., 2014), "
         "expediente PDF de 2 páginas para fisioterapeuta y grabación continua en segundo plano con exportación a .CSV "
-        "(Grabadora.swift). El detalle técnico completo se resguarda en docs/reportes/KNTX_App_iPhone_Reporte.md."
+        "(Grabadora.swift). La Figura 2.6 muestra capturas reales tomadas directamente en iPhone conectado a los 4 módulos."
+    )
+    add_figure(
+        doc,
+        os.path.join(FIG_DIR, "fig_pc5_11_app_ios_evidencia_real.png"),
+        "2.6",
+        "Evidencia real de la aplicación nativa iOS KNTX ejecutándose en iPhone: (A) LabView conectado por BLE 5.0 a "
+        "KNTX_Gateway_S3 con 4/4 sensores activos (100/99/99/99 Hz, 34 paq/s); (B) consola de tramas crudas de 14 campos "
+        "cada 30 ms; (C) pantalla Inicio con sesiones reales grabadas (carrera 1.02 km y básquet 46 cm); (D) Progreso con "
+        "regla de sobrecarga semanal >30% (Nielsen et al., 2014); y (E) Moments con hitos reales del corredor.",
+        width_in=6.85
     )
 
     app_rows = [
@@ -816,17 +894,15 @@ def build_report():
 
     add_callout(
         doc,
-        "[ESPACIO RESERVADO — EVIDENCIA FOTOGRÁFICA Y MULTIMEDIA REAL AS-BUILT (SECCIÓN 2.1)]",
+        "Evidencia Multimedia Continua As-Built (Videos Reales Capturados el 8 de Diciembre de 2026)",
         [
-            "• Figura 2.4 [PENDIENTE — INSERTAR FOTOS REALES DEL EQUIPO]: Composición fotográfica de alta resolución (multiángulo) "
-            "mostrando: (a) las 4 placas soldadas con HW-373 y LiPo antes de cerrar, (b) los 4 módulos cerrados dentro de sus "
-            "carcasas PETG impresas en 3D con bandas elásticas, y (c) el sistema colocado sobre el corredor en postura N-Pose.",
-            "• Figura 2.5 [PENDIENTE — INSERTAR CAPTURAS REALES DE iPHONE en docs/evidencias/app-iphone/]: Capturas de pantalla "
-            "reales tomadas en el iPhone (Inicio con carrusel 4/4, LabView a ~100 Hz, EnVivoView, RevelarTrazoView y PDF de fisio).",
-            "• Video Continuo As-Built (30–60 s sin cortes): [PENDIENTE — INSERTAR ENLACE ABIERTO DE YOUTUBE / DRIVE] "
-            "mostrando el encendido de los 4 módulos en batería, enlace inalámbrico BLE con la app iOS y respuesta en tiempo real."
+            "• Video 1 — Prueba de Campo Continua Sin Cortes (63.2 s, Gimnasio Universidad Modelo): Corredor equipado con los "
+            "4 módulos KNTX en batería corriendo libremente sobre duela mientras el iPhone recibe telemetría BLE 5.0 en mano "
+            "(fotogramas documentados en Figura 3.5). Enlace abierto (YouTube/Drive): [Insertar URL pública al subir video].",
+            "• Video 2 — Recorrido Real de la App Nativa iOS KNTX en iPhone (11.7 s): Demostración de Inicio, sesiones reales "
+            "(1.02 km / 46 cm), Progreso, Moments y Perfil (pantallas extraídas en Figura 2.6)."
         ],
-        accent_hex=HEX_OCRE, bg_hex=HEX_OCRE_LT, title_rgb=RGB_OCRE
+        accent_hex=HEX_PETROLEO, bg_hex=HEX_NIEBLA_LT, title_rgb=RGB_PET_OSC
     )
 
     # ========================================================================
@@ -948,12 +1024,47 @@ def build_report():
         width_in=6.75
     )
 
-    add_h2(doc, "3.5", "Pruebas Presenciales de Laboratorio y Campo en Curso (PV-02, PV-04, PV-05, PV-08 a PV-11)")
+    add_h2(doc, "3.5", "Validación Dinámica de Campo en Gimnasio Universidad Modelo (Carrera 1.02 km y Salto)")
+    add_body(
+        doc,
+        "Para demostrar la operación integral sin cables en un entorno deportivo real (fuera del banco de laboratorio), el "
+        "8 de diciembre de 2026 se ejecutaron pruebas de campo en el gimnasio de duela de la Universidad Modelo (Campus "
+        "Mérida) con los cuatro módulos operando íntegramente en batería LiPo y enlazados por BLE 5.0 a la aplicación "
+        "nativa iOS KNTX en iPhone. Durante la jornada se registraron dos sesiones completas: (1) una corrida continua de "
+        "1.02 km (duración 5:56 min, ritmo medio 5:51 /km, índice de técnica 57/100, trazo cinemático del tobillo capturado "
+        "y video continuo de 63.2 s sin cortes) y (2) una prueba explosiva de básquetbol (3 saltos verticales con altura "
+        "medida de 46 cm mediante tiempo de vuelo h = g·t²/8). Asimismo, en verificación simultánea desde LabView se "
+        "documentaron los 4/4 sensores activos (Lumbar 100 Hz, Tibia 100 Hz, Fémur 99 Hz, Pie 100 Hz) a 34 paq/s BLE "
+        "(tramas crudas cada 30 ms, máscara = 15) sin desconexiones (Figura 3.5 y Tabla 3.3)."
+    )
+    add_figure(
+        doc,
+        os.path.join(FIG_DIR, "fig_pc5_12_prueba_campo_gimnasio.png"),
+        "3.5",
+        "Evidencia fotográfica real extraída del video continuo de 63.2 s en el gimnasio de la Universidad Modelo: "
+        "corredor instrumentado en batería desplazándose libremente sobre la cancha con recepción BLE en iPhone y "
+        "resumen cuantitativo de las sesiones reales registradas el 8 de diciembre de 2026 (1.02 km carrera y 46 cm salto).",
+        width_in=6.80
+    )
+
+    campo_rows = [
+        ("Enlace BLE 5.0 en iPhone (LabView)", "4/4 nodos (mask=15)", "Lumbar 100 Hz · Tibia 100 Hz · Fémur 99 Hz · Pie 100 Hz; 34 paq/s (Δt BLE = 30 ms); Calibrado OK."),
+        ("Sesión de Carrera Real en Duela", "1.02 km · 5:56 min", "Ritmo 5:51 /km; Índice de Técnica 57/100; 7/20 pisadas suaves; trazo cinemático de tobillo generado."),
+        ("Prueba Explosiva Básquetbol", "3 saltos · 0:32 min", "Altura vertical calculada de 46 cm (h = g·t²/8 por tiempo de vuelo), registrada en Inicio y Moments."),
+        ("Video Continuo de Integración", "63.2 s sin cortes", "Corrida libre en cancha completa (Gimnasio Universidad Modelo) demostrando autonomía y robustez RF."),
+    ]
+    add_styled_table(
+        doc, "3.3", "Resultados Cuantitativos de la Validación de Campo Real (Gimnasio Universidad Modelo)",
+        ["Prueba de Campo Ejecutada", "Magnitud Registrada", "Evidencia Verificada en App iOS y Video Continuo"],
+        campo_rows, [1.85, 1.35, 3.80], font_pt=8.0
+    )
+
+    add_h2(doc, "3.6", "Pruebas Presenciales de Laboratorio y Campo en Curso (PV-02, PV-04, PV-05, PV-08 a PV-11)")
     add_body(
         doc,
         "En cumplimiento estricto de los candados de integridad científica de la Guía PC5 (prohibición de fabricar cifras), "
-        "la Tabla 3.3 documenta los protocolos instrumentales que requieren captura física en laboratorio de Mecatrónica "
-        "o estudio en caminadora con corredores control, detallando qué parte ya fue verificada en banco/firmware y qué "
+        "la Tabla 3.4 documenta los protocolos instrumentales que requieren captura física en laboratorio de Mecatrónica "
+        "o estudio en caminadora con corredores control, detallando qué parte ya fue verificada en banco/campo y qué "
         "medición física se anexará al completar las sesiones presenciales."
     )
 
@@ -962,17 +1073,17 @@ def build_report():
          "Lectura SPI medida en firmware: 1.37 ms (BNO085) y 106 µs (BMI160); pistas < 5 cm; pulsos GPIO10 y GPIO4 activos.",
          "[PENDIENTE: capturar oscilogramas reales en laboratorio de Mecatrónica y adjuntar capturas]"),
         ("PV-05 / PV-10\n(Térmica, 3 h, IP54, Lavado)", "3×30 min sin caídas, autonomía > 3 h, T < 40 °C, IP54, 10–15 lavados, cortes 4.2 V / 2.5 V.",
-         "Protección HW-373 (DW01A/FS8205A) integrada en los 4 módulos; perfil bajo consumo S3 80 MHz validado.",
+         "Protección HW-373 (DW01A/FS8205A) integrada en los 4 módulos; perfil bajo consumo S3 80 MHz validado en cancha.",
          "[PENDIENTE: registrar cronómetro de descarga > 3 h, termómetro IR < 40 °C, prueba salpicaduras y 10 lavados]"),
         ("PV-07 / PV-08\n(Goniómetro + Kinovea)", "Estática RMSE ≤ 3° (goniómetro); trote 10–12 km/h con 8–10 corredores: Bland-Altman ≤ ±5°, foot-strike ≤ 8.3 ms, banda ±1 DE.",
          "Algoritmos Bland-Altman, Spline 101 pts y banda ±1 DE programados en kntx_biomechanics_analysis.py y Grabadora.swift listos.",
          "[PENDIENTE: ejecutar prueba goniométrica 3 ángulos y sesiones en caminadora con video 120 fps en Kinovea]"),
         ("PV-09 / PV-11\n(ICC + SUS)", "Repetibilidad 3 recolocaciones ICC > 0.85; colocación < 5 min; cuestionario SUS > 75.",
-         "Bandas elásticas ajustables con ranura pasacinta diseñadas para colocación rápida (~2 min en pruebas internas).",
+         "Bandas elásticas ajustables colocadas en cancha en ~2 min; prueba real de campo ejecutada con éxito.",
          "[PENDIENTE: aplicar 3 recolocaciones, cronometrar 5 ciclos y recopilar cuestionarios SUS + consentimientos firmados]"),
     ]
     add_styled_table(
-        doc, "3.3", "Estado Transparente de Pruebas Instrumentales y de Campo del Plan de Validación PC2",
+        doc, "3.4", "Estado Transparente de Pruebas Instrumentales y de Campo del Plan de Validación PC2",
         ["Prueba PC2", "Criterio de Aceptación", "Avance Técnico Verificado Hoy", "Registro Presencial por Anexar"],
         pend_rows, [1.10, 1.75, 2.05, 2.10], font_pt=8.0
     )
@@ -1012,18 +1123,18 @@ def build_report():
          "PARCIAL\n(Falta estudio PV-08)"),
         ("RF-06 / RP-05 /\nRP-08 / RQ-02",
          "Latencia aire < 2 ms (P95 extremo a extremo < 25 ms), 3×30 min sin caídas, autonomía > 3 h y T < 40 °C.",
-         "ESP-NOW + BLE 5.0 14 campos operativo (13,657 tramas continuas a 25–33 Hz); Core 0 dedicado + 80 MHz anti-caída. Faltan oscilograma de latencia aire, corridas cronometradas de 3×30 min / 3 h y termografía < 40 °C.",
-         "Sec. 2.1, Fig. 2.1, firmware v3.1 y Tabla 3.3.",
-         "PARCIAL\n(Falta PV-04 y PV-05)"),
+         "ESP-NOW + BLE 5.0 14 campos validado en iPhone real (34 paq/s, 4/4 sensores 100/100/99/100 Hz) y en campo (1.02 km en 5:56 min + 13,657 tramas continuas). Faltan oscilograma de latencia aire, descarga 3 h y termografía < 40 °C.",
+         "Sec. 2.4, Sec. 3.5, Fig. 2.6, Fig. 3.5 y Tabla 3.3–3.4.",
+         "PARCIAL\n(Validado en campo; falta PV-04/05)"),
         ("RP-04 / RQ-01",
          "Bus SPI a 3 MHz con lectura ≤ 1.5 ms, flancos < 50 ns, pistas < 10 cm, > 99% éxito y BER = 0% en 1 h.",
          "SPI 3 MHz verificado en los 4 módulos: lectura BNO085 = 1.37–1.40 ms (≤ 1.5 ms), BMI160 Lumbar = 106 µs (0.106 ms), pistas soldadas < 5 cm, modelo RC tr = 5.7 ns. Faltan oscilogramas de flancos y corrida continua 1 h.",
-         "Sec. 2.1, Tabla 2.1, logs seriales S3/C3 y Tabla 3.3.",
+         "Sec. 2.1, Tabla 2.1, logs seriales S3/C3 y Tabla 3.4.",
          "PARCIAL\n(Falta oscilograma 1 h)"),
         ("RP-06 / RP-07",
          "Repetibilidad entre 3 recolocaciones ICC > 0.85 y concordancia de rodilla en Bland-Altman ≤ ±5°.",
          "Pipeline estadístico ICC (Koo & Li, 2016) y Bland-Altman implementado en kntx_biomechanics_analysis.py; pendiente recolección experimental con 8–10 corredores en caminadora.",
-         "Sec. 3.5, Tabla 3.3 y suite software/analysis/.",
+         "Sec. 3.6, Tabla 3.4 y suite software/analysis/.",
          "PENDIENTE\n(Ensayo PV-08 / PV-09)"),
         ("RF-08 / RF-09 /\nRP-09 / RP-10 /\nRQ-04..06",
          "CSV íntegro, colocación < 5 min, nodo < 50 g / < 40 cm³, IP54, 10–15 lavados, corte LiPo (4.2 V/2.5 V) y SUS > 75.",
@@ -1146,7 +1257,7 @@ def build_report():
         ("firmware/satelite/nodo_c3_bmi160/", "Firmware unificado Nodos 2 y 3 (ESP32-C3 + BMI160 SPI 3 MHz, Madgwick adaptativo)."),
         ("hardware/carcasas/pc5/", "Modelos paramétricos SolidWorks (.SLDPRT) y mallas cerradas (.STL) de Gateway y Satélite."),
         ("software/ios_app/ + software/capture/", "Código fuente SwiftUI de la app iOS KNTX (27 módulos), dashboard SSE y scripts de análisis."),
-        ("docs/evidencias/ + docs/reportes/", "55,735 muestras reales (.CSV), figuras PC5, Guía de Soldadura y Reporte PC5 (.docx/.pdf)."),
+        ("docs/evidencias/ + docs/reportes/", "55,735 muestras reales (.CSV), fotos reales hardware/campo, 6 capturas iOS, 13 figuras PC5 y Reporte PC5 (.docx/.pdf)."),
     ]
     add_styled_table(
         doc, "5.3", "Estructura Consolidada del Repositorio Digital GitHub (Etiqueta v3-AsBuilt)",
@@ -1162,22 +1273,22 @@ def build_report():
         doc,
         "El cierre de la Fase II acredita la consolidación de KNTX como un sistema wearable de captura biomecánica "
         "inercial funcional, inalámbrico y portátil de cuatro módulos sincronizados a 100 Hz efectivos, resuelto con un "
-        "costo inferior al 1% de su contraparte comercial. La adopción de la arquitectura sensorial híbrida (BNO085 en "
-        "Tibia + 3× Bosch BMI160 en SPI 3 MHz), la cinemática sagital sin deriva de yaw (Seel et al., 2014), la "
-        "segregación estricta Dual-Core del ESP32-S3 a 80 MHz con mailbox BLE en Núcleo 0 y el desarrollo de la "
-        "aplicación nativa iOS KNTX resuelven de raíz todas las deudas técnicas arrastradas desde el PC4."
+        "costo inferior al 1% de su contraparte comercial ($2,340 MXN frente a ~$240,000 MXN). La adopción de la "
+        "arquitectura sensorial híbrida (BNO085 en Tibia + 3× Bosch BMI160 en SPI 3 MHz), la cinemática sagital sin "
+        "deriva de yaw (Seel et al., 2014), la segregación estricta Dual-Core del ESP32-S3 a 80 MHz con mailbox BLE en "
+        "Núcleo 0 y la aplicación nativa iOS KNTX resuelven de raíz todas las deudas técnicas arrastradas desde el PC4."
     )
     add_body(
         doc,
-        "En estricto apego al enfoque FAT vs. SAT de la Guía General de Evidencias, los ensayos en banco y sobre el "
-        "cuerpo demuestran cuantitativamente la integridad del enlace ESP-NOW/BLE 5.0 (399.95 Hz agregados, jitter P95 = "
+        "En estricto apego al enfoque FAT vs. SAT de la Guía General de Evidencias, las pruebas en banco, cuerpo y "
+        "campo demuestran cuantitativamente la integridad del enlace ESP-NOW/BLE 5.0 (399.95 Hz agregados, jitter P95 = "
         "0.00 ms, 0 overflows), la baja deriva estática (< 1.0 °/min en 6-DOF sin magnetómetro), la inmunidad al Gimbal "
-        "Lock (-83.87° a +157.34°), la detección de impactos > 3.0 g y la resiliencia Fail-Safe. Como paso inmediato "
-        "previo al Ensayo de Validación Crítica Presencial y a la redacción de la Fase III (PC6-A Memoria Técnica APA y "
-        "PC6-B Artículo Científico IEEE), el equipo completará las capturas físicas de osciloscopio (PV-02/04), descarga "
-        "térmica de 3 h (PV-05), pruebas IP54/lavado (PV-10) y el estudio comparativo en caminadora con Kinovea (PV-08/09/11), "
-        "cuyos datos alimentarán directamente las secciones de Resultados y Discusión del PC6. Asimismo, la migración "
-        "de placas preperforadas a PCB SMD (< 40 cm³), la lectura de porcentaje de batería por divisor resistivo de "
+        "Lock (-83.87° a +157.34°), la detección de impactos > 3.0 g, la resiliencia Fail-Safe y la operación real "
+        "autónoma en el gimnasio de la Universidad Modelo (carrera continua de 1.02 km en 5:56 min y salto vertical de "
+        "46 cm recibidos en vivo en iPhone). Como paso inmediato previo a la Fase III (PC6-A Memoria Técnica APA y PC6-B "
+        "Artículo Científico IEEE), el equipo completará las capturas de osciloscopio (PV-02/04), descarga térmica de "
+        "3 h (PV-05), pruebas IP54/lavado (PV-10) y el estudio comparativo en caminadora con Kinovea (PV-08/09/11). "
+        "Asimismo, la migración a PCB SMD (< 40 cm³), la lectura de porcentaje de batería por divisor resistivo de "
         "100 kΩ y la expansión bilateral a 12 nodos quedan formalmente delimitadas como trabajo de puesta en marcha (SAT)."
     )
 
@@ -1213,11 +1324,11 @@ def build_report():
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         p.paragraph_format.left_indent = Inches(0.35)
         p.paragraph_format.first_line_indent = Inches(-0.35)
-        p.paragraph_format.line_spacing = 1.12
+        p.paragraph_format.line_spacing = 1.06
         p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(3.5)
+        p.paragraph_format.space_after = Pt(2.0)
         r = p.add_run(ref)
-        r.font.name = "Segoe UI"; r.font.size = Pt(8.8); r.font.color.rgb = RGB_TINTA
+        r.font.name = "Segoe UI"; r.font.size = Pt(8.3); r.font.color.rgb = RGB_TINTA
 
     os.makedirs(os.path.dirname(OUT_DOCX), exist_ok=True)
     doc.save(OUT_DOCX)
