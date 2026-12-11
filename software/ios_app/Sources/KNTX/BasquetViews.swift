@@ -49,7 +49,7 @@ struct BasquetEnVivoView: View {
             .fixedSize(horizontal: false, vertical: true)
             .overlay(alignment: .bottom) { Rectangle().fill(KX.tinta).frame(height: 1) }
 
-            PiernaView(cadera: ble.t.cadera, rodilla: ble.t.rodilla, tobillo: ble.t.tobillo)
+            PiernaEnVivo(historial: ble.historialPierna, pausado: !ble.recibiendo)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.vertical, 12)
                 .opacity(ble.recibiendo ? 1 : 0.35)

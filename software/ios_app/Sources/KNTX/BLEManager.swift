@@ -125,6 +125,8 @@ final class BLEManager: NSObject, ObservableObject {
 
     // Estado interno, a la velocidad de los datos
     private var crudo = Telemetria()
+    /// Muestras con su tiempo para dibujar la pierna fluida (PiernaEnVivo). No afecta métricas.
+    let historialPierna = HistorialPierna()
     private var suave = Telemetria()
     private var hayDatos = false
     private var ultimoPaquete = Date.distantPast
@@ -310,6 +312,7 @@ final class BLEManager: NSObject, ObservableObject {
         }
 
         crudo = n
+        historialPierna.agregar(ms: n.ms, cadera: n.cadera, rodilla: n.rodilla, tobillo: n.tobillo)
         if !hayDatos { suave = n; hayDatos = true }
     }
 

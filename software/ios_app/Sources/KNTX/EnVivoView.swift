@@ -96,7 +96,7 @@ struct EnVivoView: View {
 
     private var franjaCompacta: some View {
         HStack(spacing: 14) {
-            PiernaView(cadera: ble.t.cadera, rodilla: ble.t.rodilla, tobillo: ble.t.tobillo, suelo: false)
+            PiernaEnVivo(historial: ble.historialPierna, pausado: !ble.recibiendo, suelo: false)
                 .frame(width: 54, height: 70)
             VStack(alignment: .leading, spacing: 0) {
                 Text("CADENCIA").font(KX.mono(10)).tracking(0.6)
@@ -196,7 +196,7 @@ struct EnVivoView: View {
 
     private var piernaYCadencia: some View {
         ZStack(alignment: .topTrailing) {
-            PiernaView(cadera: ble.t.cadera, rodilla: ble.t.rodilla, tobillo: ble.t.tobillo)
+            PiernaEnVivo(historial: ble.historialPierna, pausado: !ble.recibiendo)
                 .frame(width: 200, height: 228)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 40)

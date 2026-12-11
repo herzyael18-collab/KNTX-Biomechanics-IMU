@@ -51,7 +51,11 @@ struct PiernaView: View {
     nonisolated(unsafe) private static let gradienteTenis = Gradient(colors: [Color(hex: 0xFFFFFF), Color(hex: 0xDEDAD2)])
 
     var body: some View {
-        Canvas { ctx, size in
+        // Rangos humanos: un dato con ruido ya no puede voltear el tenis ni doblar la pierna al revés.
+        let cadera = HistorialPierna.limitar(self.cadera, HistorialPierna.rangoCadera)
+        let rodilla = HistorialPierna.limitar(self.rodilla, HistorialPierna.rangoRodilla)
+        let tobillo = HistorialPierna.limitar(self.tobillo, HistorialPierna.rangoTobillo)
+        return Canvas { ctx, size in
             let caja = Self.caja
             let s = min(size.width / caja.width, size.height / caja.height)
             ctx.translateBy(x: (size.width - caja.width * s) / 2 - caja.minX * s,
@@ -65,9 +69,10 @@ struct PiernaView: View {
                 ctx.stroke(linea, with: .color(KX.tinta), lineWidth: 1)
             }
 
-            // Apoya el tenis en el suelo (como el componente del lienzo)
+            // Apoyo suave: la cadera baja como máximo `caidaMax` para que el tenis toque el piso
+            // en el apoyo; en el vuelo el pie se despega en lugar de arrastrar la pierna al suelo.
             if apoyar {
-                ctx.translateBy(x: 0, y: Self.nivelSuelo - Self.puntoMasBajo(cadera, rodilla, tobillo))
+                ctx.translateBy(x: 0, y: Self.desplazamientoApoyo(cadera, rodilla, tobillo))
             }
 
             if let col = contorno {
@@ -165,8 +170,18 @@ struct PiernaView: View {
         return CGPoint(x: q.0, y: q.1)
     }
 
+    nonisolated(unsafe) private static let bajoNeutro = puntoMasBajo(0, 0, 0)
+    nonisolated private static let caidaMax: Double = 34
+
+    /// Cuánto bajar la pierna: sigue al pie cerca del piso y se satura suavemente (tanh) cuando el pie sube.
+    nonisolated private static func desplazamientoApoyo(_ h: Double, _ k: Double, _ a: Double) -> CGFloat {
+        let falta = Double(bajoNeutro - puntoMasBajo(h, k, a))   // > 0: el pie está por encima del piso
+        let caida = falta > 0 ? caidaMax * tanh(falta / caidaMax) : falta
+        return nivelSuelo - bajoNeutro + CGFloat(caida)
+    }
+
     /// Cinemática directa para saber qué tan abajo queda el tenis.
-    private static func puntoMasBajo(_ h: Double, _ k: Double, _ a: Double) -> CGFloat {
+    nonisolated private static func puntoMasBajo(_ h: Double, _ k: Double, _ a: Double) -> CGFloat {
         func r(_ x: Double, _ y: Double, _ cx: Double, _ cy: Double, _ d: Double) -> (Double, Double) {
             let c = cos(d * .pi / 180), s = sin(d * .pi / 180)
             return (cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c)
